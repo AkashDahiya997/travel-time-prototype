@@ -1,0 +1,2226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1400">
+<title>Travel Time – UKG Pro Interactive Prototype</title>
+<style>
+/* ── Reset ──────────────────────────────────────────── */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f0f2f5; min-height: 100vh; }
+
+/* ── Screen management ──────────────────────────────── */
+.screen { display: none; min-height: 100vh; flex-direction: column; }
+.screen.active { display: flex; }
+
+/* ── UKG Header ─────────────────────────────────────── */
+.ukg-header {
+  background: #0c4a3e; height: 52px;
+  display: flex; align-items: center; padding: 0 16px;
+  flex-shrink: 0; position: sticky; top: 0; z-index: 100;
+}
+.hamburger { color: #fff; font-size: 20px; margin-right: 14px; cursor: pointer; opacity: 0.9; }
+.ukg-badge { background: #fff; color: #0c4a3e; font-weight: 900; font-size: 13px; padding: 4px 9px; border-radius: 5px; letter-spacing: 0.5px; margin-right: 14px; }
+.ukg-title { color: #fff; font-size: 15px; font-weight: 400; }
+.ukg-help { margin-left: auto; width: 26px; height: 26px; border: 2px solid rgba(255,255,255,0.6); border-radius: 50%; color: rgba(255,255,255,0.85); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; }
+
+/* ── Breadcrumb ─────────────────────────────────────── */
+.breadcrumb { background: #f7f7f7; border-bottom: 1px solid #e0e0e0; padding: 7px 24px; font-size: 12px; color: #999; display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+.breadcrumb a { color: #00796b; text-decoration: none; cursor: pointer; }
+.breadcrumb a:hover { text-decoration: underline; }
+
+/* ── Page body ──────────────────────────────────────── */
+.page-body { flex: 1; padding: 20px 28px; overflow: auto; }
+
+/* ── FABs ───────────────────────────────────────────── */
+.fab-group { position: fixed; bottom: 18px; right: 18px; display: flex; flex-direction: column; gap: 6px; z-index: 50; }
+.fab { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+.fab-gear { background: #546e7a; color: #fff; }
+.fab-minus { background: #1b5e20; color: #fff; font-weight: 900; font-size: 20px; }
+
+/* ── Setup Screen ───────────────────────────────────── */
+.setup-h1 { font-size: 22px; color: #222; font-weight: 400; margin-bottom: 4px; }
+.expand-all { color: #00796b; font-size: 12px; cursor: pointer; margin-bottom: 16px; display: inline-block; }
+.setup-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; }
+.setup-row { display: flex; align-items: center; justify-content: space-between; padding: 11px 24px 11px 0; border-bottom: 1px solid #e8e8e8; font-size: 13.5px; color: #333; }
+.setup-row .arrow { color: #999; font-size: 11px; }
+.setup-section-link { color: #00796b; }
+.sch-header { display: flex; align-items: center; justify-content: space-between; padding: 11px 24px 11px 0; border-bottom: 1px solid #e8e8e8; font-size: 13.5px; color: #333; }
+.sch-sub-header { font-size: 12.5px; font-weight: 600; color: #444; padding: 6px 0 4px 10px; }
+.sch-sub-link { display: flex; align-items: center; padding: 5px 0 5px 14px; font-size: 12.5px; color: #00796b; cursor: default; }
+.sch-sub-link::before { content: '▸'; margin-right: 5px; font-size: 9px; }
+.sch-sub-link.nav { cursor: pointer; }
+.sch-sub-link.nav:hover { background: #f0faf0; }
+.sch-new-item { display: flex; align-items: center; padding: 6px 0 6px 11px; font-size: 12.5px; color: #00796b; background: #e8f5e9; border-left: 3px solid #2e7d32; cursor: pointer; transition: background 0.15s; }
+.sch-new-item::before { content: '▸'; margin-right: 5px; font-size: 9px; color: #2e7d32; }
+.sch-new-item:hover { background: #c8e6c9; }
+.new-badge { margin-left: 8px; background: #2e7d32; color: #fff; font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 3px; }
+
+/* ── Data Table ─────────────────────────────────────── */
+.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.data-table th { text-align: left; padding: 10px 12px; font-weight: 600; font-size: 12.5px; color: #222; border-bottom: 2px solid #ddd; }
+.data-table th .sort-arrow { color: #888; font-size: 10px; margin-left: 4px; }
+.data-table td { padding: 9px 12px; border-bottom: 1px solid #eee; color: #444; font-size: 12.5px; }
+.data-table tr:hover td { background: #f9f9f9; }
+.data-table tr.selected td { background: #e8f5e9; }
+.data-table td.link { color: #00796b; cursor: pointer; }
+.data-table td.link:hover { text-decoration: underline; }
+
+/* ── Toggle ─────────────────────────────────────────── */
+.toggle-wrap { display: flex; align-items: center; gap: 7px; }
+.toggle { position: relative; display: inline-block; width: 36px; height: 20px; flex-shrink: 0; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle-slider { position: absolute; inset: 0; background: #ccc; border-radius: 20px; transition: background 0.2s; cursor: pointer; }
+.toggle-slider::before { content: ''; position: absolute; width: 14px; height: 14px; border-radius: 50%; background: #fff; left: 3px; top: 3px; transition: transform 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.25); }
+.toggle input:checked + .toggle-slider { background: #2e7d32; }
+.toggle input:checked + .toggle-slider::before { transform: translateX(16px); }
+.toggle-label { font-size: 12px; font-weight: 600; }
+.toggle-label.on { color: #2e7d32; }
+
+/* ── Form styles ─────────────────────────────────────── */
+.form-title { font-size: 18px; color: #222; font-weight: 400; margin-bottom: 4px; }
+.required-note { font-size: 11.5px; color: #d32f2f; margin-bottom: 16px; }
+.form-action-bar { display: flex; gap: 10px; margin-bottom: 18px; justify-content: flex-end; }
+.config-fields { display: grid; grid-template-columns: 145px 1fr; gap: 12px 16px; align-items: start; max-width: 680px; }
+.field-label { font-size: 13px; color: #555; padding-top: 6px; text-align: right; }
+.field-label.req::after { content: '*'; color: #d32f2f; margin-left: 2px; }
+.field-input { border: 1px solid #bbb; border-radius: 3px; padding: 5px 10px; font-size: 13px; color: #333; width: 260px; }
+.field-input.wide { width: 380px; }
+.field-input.desc { height: 54px; resize: none; font-family: inherit; }
+.field-num { border: 1px solid #bbb; border-radius: 3px; padding: 5px 10px; font-size: 13px; color: #333; width: 70px; }
+.info-box { background: #e8f4fd; border-left: 4px solid #1565c0; border-radius: 4px; padding: 10px 14px; font-size: 12px; color: #1a3a5c; line-height: 1.55; max-width: 480px; }
+.config-divider { border: none; border-top: 1px solid #e0e0e0; margin: 4px 0 14px; }
+.btn-cancel { border: 1.5px solid #aaa; background: #fff; color: #444; padding: 6px 22px; border-radius: 20px; font-size: 13px; cursor: pointer; }
+.btn-save { background: #0c4a3e; border: 1.5px solid #0c4a3e; color: #fff; padding: 6px 22px; border-radius: 20px; font-size: 13px; cursor: pointer; }
+.radio-group { display: flex; flex-direction: column; gap: 6px; }
+.radio-group label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #333; cursor: pointer; }
+.radio-group label.disabled { color: #aaa; cursor: not-allowed; }
+.radio-group label.disabled input { cursor: not-allowed; }
+
+/* ── Org table (blue header) ─────────────────────────── */
+.org-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.org-table thead tr { background: #1565c0; color: #fff; }
+.org-table thead th { padding: 8px 12px; text-align: left; font-weight: 600; font-size: 12.5px; }
+.org-table tbody tr:nth-child(even) { background: #eaf0fb; }
+.org-table tbody tr:nth-child(odd) { background: #fff; }
+.org-table tbody td { padding: 7px 12px; color: #333; border-bottom: 1px solid #dde; font-size: 12.5px; cursor: pointer; }
+.org-table tbody tr:hover td { background: #dce8fb; }
+.org-table td.link { color: #1a237e; font-weight: 500; }
+
+/* ── Btn bar (Add/Edit/Delete) ───────────────────────── */
+.srs-btnbar { display: flex; gap: 4px; margin-bottom: 8px; flex-wrap: wrap; }
+.srs-btn { background: #1565c0; color: #fff; border: none; padding: 5px 12px; font-size: 12px; border-radius: 2px; cursor: pointer; transition: background 0.15s; }
+.srs-btn:hover { background: #0d47a1; }
+.srs-btn.outline { background: #fff; color: #1565c0; border: 1px solid #1565c0; }
+.srs-btn.outline:hover { background: #e8f0fd; }
+
+/* ── Dialog ──────────────────────────────────────────── */
+.dialog-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.40); display: none; align-items: center; justify-content: center; z-index: 300; }
+.dialog-overlay.open { display: flex; }
+.dialog-box { background: #fff; border: 1px solid #aaa; border-radius: 3px; box-shadow: 0 8px 32px rgba(0,0,0,0.35); width: 860px; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; }
+.dialog-titlebar { background: #e8e8e8; border-bottom: 1px solid #ccc; padding: 7px 12px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: #333; flex-shrink: 0; user-select: none; }
+.dialog-titlebar .win-btns { display: flex; gap: 10px; font-size: 14px; color: #555; }
+.dialog-titlebar .win-btns span { cursor: pointer; }
+.dialog-titlebar .win-btns span:last-child:hover { color: #c62828; }
+.dialog-body { padding: 14px 20px 10px; flex: 1; overflow-y: auto; }
+.dlg-tabs { display: flex; gap: 2px; border-bottom: 2px solid #1565c0; margin-bottom: 14px; flex-wrap: wrap; }
+.dlg-tab { padding: 5px 10px; font-size: 11.5px; color: #00796b; cursor: pointer; border: 1px solid #ccc; border-bottom: none; background: #f4f4f4; border-radius: 3px 3px 0 0; }
+.dlg-tab.active { background: #1565c0; color: #fff; font-weight: 700; border-color: #1565c0; }
+.dialog-footer { padding: 9px 18px; border-top: 1px solid #ddd; display: flex; gap: 8px; flex-shrink: 0; background: #fafafa; }
+.dlg-btn-save { background: #1565c0; color: #fff; border: none; padding: 5px 18px; font-size: 12.5px; border-radius: 2px; cursor: pointer; }
+.dlg-btn-save:hover { background: #0d47a1; }
+.dlg-btn-cancel { background: #fff; color: #333; border: 1px solid #bbb; padding: 5px 18px; font-size: 12.5px; border-radius: 2px; cursor: pointer; }
+.info-note { background: #e8f4fd; border-left: 4px solid #1565c0; border-radius: 3px; padding: 8px 12px; font-size: 11.5px; color: #1a3a5c; line-height: 1.55; margin-bottom: 12px; }
+
+/* ── Travel Maintenance ──────────────────────────────── */
+.tt-layout { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+.tt-left { width: 280px; flex-shrink: 0; border-right: 1px solid #ddd; background: #fafafa; display: flex; flex-direction: column; overflow: hidden; }
+.tt-left-header { padding: 14px 16px 8px; flex-shrink: 0; }
+.tt-left-header h2 { font-size: 15px; font-weight: 600; color: #222; margin-bottom: 10px; }
+.tt-left-filters { padding: 0 12px 8px; flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; }
+.tt-left-filters select, .tt-left-filters input { border: 1px solid #bbb; border-radius: 3px; padding: 5px 8px; font-size: 12.5px; width: 100%; background: #fff; }
+.tt-emp-list { flex: 1; overflow-y: auto; }
+.tt-emp-row { padding: 10px 14px; cursor: pointer; border-bottom: 1px solid #ebebeb; border-left: 3px solid transparent; transition: background 0.1s; }
+.tt-emp-row:hover { background: #f0faf0; }
+.tt-emp-row.selected { background: #e8f5e9; border-left-color: #00796b; }
+.tt-emp-name { font-size: 13px; font-weight: 600; color: #222; }
+.tt-emp-job { font-size: 11.5px; color: #777; margin-top: 1px; }
+.tt-emp-badge { display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 3px; margin-top: 3px; font-weight: 600; }
+.badge-eligible { background: #e8f5e9; color: #2e7d32; }
+.badge-issue { background: #fff3e0; color: #e65100; }
+.badge-ineligible { background: #f5f5f5; color: #777; }
+
+.tt-right { flex: 1; padding: 20px 24px; overflow-y: auto; }
+.tt-emp-card { margin-bottom: 18px; }
+.tt-emp-card-name { font-size: 20px; font-weight: 700; color: #222; }
+.tt-emp-card-sub { font-size: 13px; color: #777; margin-top: 2px; }
+.tt-section { margin-bottom: 18px; }
+.tt-section-title { font-size: 13.5px; font-weight: 700; color: #333; margin-bottom: 8px; border-bottom: 1px solid #e0e0e0; padding-bottom: 5px; }
+.tt-field-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.tt-field-label { font-size: 12.5px; color: #555; min-width: 120px; }
+.tt-readonly { background: #f5f5f5; border: 1px solid #e0e0e0; border-radius: 3px; padding: 5px 10px; font-size: 12.5px; color: #666; font-style: italic; flex: 1; max-width: 280px; }
+.badge-home-store { background: #e8f5e9; color: #2e7d32; font-size: 12px; padding: 3px 10px; border-radius: 12px; font-weight: 600; }
+
+/* Matrix table */
+.matrix-wrap { margin-top: 10px; }
+.matrix-header-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.matrix-refreshed { font-size: 11.5px; color: #888; }
+.btn-outline { border: 1px solid #00796b; color: #00796b; background: #fff; padding: 4px 12px; border-radius: 3px; font-size: 12px; cursor: pointer; }
+.btn-outline:hover { background: #e0f2f1; }
+.matrix-tabs { display: flex; gap: 0; margin-bottom: 8px; border: 1px solid #ddd; border-radius: 3px; overflow: hidden; display: inline-flex; }
+.matrix-tab { padding: 5px 16px; font-size: 12.5px; cursor: pointer; color: #555; background: #f5f5f5; border-right: 1px solid #ddd; }
+.matrix-tab:last-child { border-right: none; }
+.matrix-tab.active { background: #1565c0; color: #fff; font-weight: 600; }
+.matrix-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.matrix-table th { background: #1565c0; color: #fff; padding: 7px 10px; text-align: center; font-weight: 600; font-size: 12px; }
+.matrix-table th:first-child { text-align: left; }
+.matrix-table td { padding: 7px 10px; border-bottom: 1px solid #eee; text-align: center; color: #444; }
+.matrix-table td:first-child { text-align: left; font-weight: 500; }
+.matrix-table tr.home-row td { background: #e8f5e9; }
+.matrix-table tr:hover td { background: #f5f9ff; }
+.matrix-table tr.home-row:hover td { background: #d0ead2; }
+.override-cell { position: relative; }
+.override-star { color: #f57c00; font-size: 10px; margin-left: 3px; }
+.tt-dist-view { display: none; }
+#matrix-container.dist-active .tt-time-view { display: none; }
+#matrix-container.dist-active .tt-dist-view { display: table; }
+
+.amber-box { background: #fff8e1; border-left: 4px solid #f57c00; border-radius: 3px; padding: 8px 12px; font-size: 12px; color: #5d4037; margin-top: 10px; line-height: 1.5; }
+.amber-box a { color: #e65100; cursor: pointer; text-decoration: underline; }
+.grey-note { font-size: 11.5px; color: #999; margin-top: 8px; }
+
+/* ── People Information style detail panel ───────────── */
+.pi-emp-heading { font-size: 18px; font-weight: 700; color: #1a1a1a; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid #e0e0e0; }
+.pi-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid #e8e8e8; }
+.pi-col-header { font-size: 13px; font-weight: 700; color: #222; margin-bottom: 12px; }
+.pi-field { margin-bottom: 12px; }
+.pi-field-label { font-size: 11.5px; color: #cc6600; margin-bottom: 2px; }
+.pi-field-value { font-size: 13.5px; color: #222; font-weight: 400; }
+.pi-badge-row { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+.pi-badge { font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 12px; }
+.pi-badge-hourly { background: #e3f2fd; color: #1565c0; }
+.pi-badge-salaried { background: #f3e5f5; color: #6a1b9a; }
+.pi-badge-manager { background: #fce4ec; color: #c62828; }
+.pi-badge-employee { background: #e8f5e9; color: #2e7d32; }
+
+/* ── Allocated Stores toolbar ────────────────────────── */
+.alloc-toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 12px; flex-wrap: wrap; }
+.alloc-radius-group { display: flex; align-items: center; gap: 7px; background: #e8f4fd; border: 1px solid #b3d1f5; border-radius: 4px; padding: 7px 12px; }
+.alloc-radius-label { font-size: 12.5px; color: #1a3a5c; font-weight: 600; white-space: nowrap; }
+.alloc-radius-input { border: 1px solid #90caf9; border-radius: 3px; padding: 4px 8px; font-size: 13px; width: 65px; text-align: center; }
+.alloc-radius-unit { font-size: 12.5px; color: #1a3a5c; font-weight: 600; }
+.btn-apply-radius { background: #1565c0; color: #fff; border: none; padding: 5px 14px; border-radius: 3px; font-size: 12.5px; cursor: pointer; font-weight: 600; }
+.btn-apply-radius:hover { background: #0d47a1; }
+.btn-add-store { background: #0c4a3e; color: #fff; border: none; padding: 7px 16px; border-radius: 3px; font-size: 12.5px; cursor: pointer; font-weight: 600; white-space: nowrap; }
+.btn-add-store:hover { background: #063329; }
+
+/* ── Allocated Stores table ──────────────────────────── */
+.alloc-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 6px; }
+.alloc-table th { background: #1565c0; color: #fff; padding: 8px 10px; text-align: left; font-size: 12px; font-weight: 600; }
+.alloc-table td { padding: 8px 10px; border-bottom: 1px solid #eee; color: #444; vertical-align: top; }
+.alloc-table tr:hover td { background: #f5f9ff; }
+.alloc-table td.home-badge-cell { color: #2e7d32; font-weight: 700; }
+.alloc-coord { font-size: 11px; color: #1565c0; font-family: monospace; margin-top: 2px; }
+
+/* ── Add Store Modal ─────────────────────────────────── */
+.add-store-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 400; display: none; align-items: center; justify-content: center; }
+.add-store-overlay.open { display: flex; }
+.add-store-box { background: #fff; border: 1px solid #aaa; border-radius: 3px; box-shadow: 0 8px 32px rgba(0,0,0,0.35); width: 620px; max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; }
+.add-store-body { padding: 14px 18px; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.add-store-search { width: 100%; border: 1px solid #bbb; border-radius: 3px; padding: 7px 10px; font-size: 13px; }
+.add-store-hint { font-size: 12px; color: #777; }
+.store-list { display: flex; flex-direction: column; gap: 4px; max-height: 320px; overflow-y: auto; border: 1px solid #e0e0e0; border-radius: 3px; padding: 6px; }
+.store-list-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 3px; cursor: pointer; font-size: 12.5px; border: 1px solid transparent; }
+.store-list-item:hover { background: #f5f9ff; border-color: #b3d1f5; }
+.store-list-item input[type=checkbox] { width: 15px; height: 15px; flex-shrink: 0; cursor: pointer; }
+.store-item-name { font-weight: 600; color: #1a3a5c; min-width: 160px; }
+.store-item-addr { color: #666; flex: 1; }
+.store-item-dist { font-size: 11.5px; color: #00796b; font-weight: 600; white-space: nowrap; background: #e8f5e9; padding: 2px 8px; border-radius: 10px; }
+.add-store-footer { display: flex; align-items: center; gap: 10px; padding: 10px 18px; border-top: 1px solid #e0e0e0; background: #fafafa; flex-shrink: 0; }
+.add-store-selected-count { font-size: 12.5px; color: #555; flex: 1; }
+.btn-cancel-modal { background: #fff; color: #555; border: 1px solid #ccc; padding: 6px 16px; border-radius: 3px; font-size: 12.5px; cursor: pointer; }
+.btn-cancel-modal:hover { background: #f5f5f5; }
+.tag-manual { font-size: 10px; color: #e65100; font-weight: 700; background: #fff3e0; border: 1px solid #ffcc80; border-radius: 3px; padding: 1px 6px; margin-left: 6px; vertical-align: middle; }
+
+/* ── Scope conditional dropdowns ─────────────────────── */
+.scope-dropdown-row { margin-top: 10px; display: flex; flex-direction: column; gap: 5px; padding: 10px 14px; background: #f5f9ff; border: 1px solid #b3d1f5; border-radius: 3px; }
+.scope-dropdown-label { font-size: 12.5px; font-weight: 600; color: #1a3a5c; }
+.scope-dropdown { border: 1px solid #90caf9; border-radius: 3px; padding: 4px 6px; font-size: 13px; min-width: 300px; background: #fff; }
+.scope-hint { font-size: 11.5px; color: #888; font-style: italic; }
+
+/* ── Override button & modal ─────────────────────────── */
+.btn-override { background: #1565c0; color: #fff; border: none; padding: 7px 18px; border-radius: 3px; font-size: 12.5px; cursor: pointer; font-weight: 600; margin-top: 10px; }
+.btn-override:hover { background: #0d47a1; }
+.override-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 400; display: none; align-items: center; justify-content: center; }
+.override-overlay.open { display: flex; }
+.override-box { background: #fff; border: 1px solid #aaa; border-radius: 3px; box-shadow: 0 8px 32px rgba(0,0,0,0.35); width: 860px; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; }
+.override-titlebar { background: #e8e8e8; border-bottom: 1px solid #ccc; padding: 7px 12px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: #333; flex-shrink: 0; }
+.override-titlebar .win-btns span { cursor: pointer; margin-left: 10px; font-size: 14px; color: #555; }
+.override-titlebar .win-btns span:last-child:hover { color: #c62828; }
+.override-body { padding: 14px 18px; flex: 1; overflow-y: auto; }
+.override-bulk { background: #e8f4fd; border: 1px solid #b3d1f5; border-radius: 3px; padding: 10px 14px; margin-bottom: 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.override-bulk label { font-size: 12.5px; color: #1a3a5c; font-weight: 600; }
+.override-bulk input { border: 1px solid #bbb; padding: 5px 8px; font-size: 13px; width: 80px; border-radius: 3px; }
+.override-bulk select { border: 1px solid #bbb; padding: 5px 8px; font-size: 13px; border-radius: 3px; background: #fff; }
+.btn-apply-all { background: #0c4a3e; color: #fff; border: none; padding: 6px 16px; border-radius: 3px; font-size: 12.5px; cursor: pointer; font-weight: 600; white-space: nowrap; }
+.btn-apply-all:hover { background: #063329; }
+.override-edit-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.override-edit-table th { background: #1565c0; color: #fff; padding: 7px 8px; text-align: center; font-size: 11.5px; }
+.override-edit-table th:first-child { text-align: left; }
+.override-edit-table td { padding: 5px 6px; border-bottom: 1px solid #eee; text-align: center; }
+.override-edit-table td:first-child { text-align: left; font-weight: 500; color: #333; padding-left: 8px; }
+.override-edit-table tr.home-row td { background: #e8f5e9; }
+.override-input { border: 1px solid #bbb; border-radius: 2px; padding: 3px 5px; font-size: 12px; width: 52px; text-align: center; }
+.override-input:focus { outline: none; border-color: #1565c0; }
+.override-footer { padding: 10px 18px; border-top: 1px solid #ddd; display: flex; gap: 8px; justify-content: flex-end; background: #fafafa; flex-shrink: 0; }
+.btn-save-override { background: #0c4a3e; color: #fff; border: none; padding: 6px 20px; font-size: 13px; border-radius: 20px; cursor: pointer; font-weight: 600; }
+.btn-save-override:hover { background: #063329; }
+.btn-cancel-override { background: #fff; color: #444; border: 1.5px solid #aaa; padding: 6px 20px; font-size: 13px; border-radius: 20px; cursor: pointer; }
+
+/* ── Schedule Rule Sets (UKG classic style) ─────────── */
+.srs-page-header { padding: 10px 16px 0; }
+.srs-page-title { font-size: 15px; font-weight: 700; color: #1a1a1a; }
+.srs-refreshed { font-size: 11px; color: #555; margin-bottom: 8px; }
+.srs-top-tabs { display: flex; gap: 0; border-bottom: 1px solid #ccc; padding: 0 16px; margin-bottom: 6px; }
+.srs-top-tab { padding: 7px 14px 6px; font-size: 13px; color: #1565c0; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; text-decoration: underline; }
+.srs-top-tab.active { color: #1a1a1a; text-decoration: none; font-weight: 600; border-bottom: 2px solid #1565c0; }
+.srs-top-tab:hover { background: #f0f0f0; }
+.srs-action-bar { display: flex; align-items: center; gap: 4px; padding: 6px 16px; flex-wrap: wrap; }
+.srs-ab-btn { background: #f0f0f0; color: #333; border: 1px solid #aaa; padding: 4px 10px; font-size: 12.5px; border-radius: 2px; cursor: pointer; display: flex; align-items: center; gap: 3px; }
+.srs-ab-btn:hover { background: #e0e0e0; }
+.srs-ab-btn .caret { font-size: 9px; color: #666; }
+.srs-search-bar { display: flex; align-items: center; gap: 6px; padding: 4px 16px 8px; }
+.srs-search-bar input { border: 1px solid #bbb; padding: 4px 8px; font-size: 13px; width: 200px; }
+.srs-search-btn { background: #1565c0; color: #fff; border: none; padding: 4px 14px; font-size: 12.5px; border-radius: 2px; cursor: pointer; }
+.srs-list-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.srs-list-table thead tr { background: #1565c0; }
+.srs-list-table thead th { padding: 8px 12px; color: #fff; font-weight: 600; text-align: center; font-size: 13px; }
+.srs-list-table thead th:first-child { text-align: center; }
+.srs-list-table tbody tr { cursor: pointer; }
+.srs-list-table tbody tr:nth-child(even) { background: #eaf0fb; }
+.srs-list-table tbody tr:nth-child(odd) { background: #fff; }
+.srs-list-table tbody tr.srs-selected td { background: #1565c0 !important; color: #fff !important; }
+.srs-list-table tbody tr.srs-selected td.srs-name-link { color: #fff !important; font-weight: 700; }
+.srs-list-table tbody td { padding: 5px 12px; color: #333; border-bottom: 1px solid #e8e8e8; }
+.srs-list-table tbody tr:hover:not(.srs-selected) td { background: #d6e4fb; }
+.srs-name-link { color: #1565c0; text-decoration: underline; cursor: pointer; }
+.srs-pagination { padding: 8px 16px; font-size: 12.5px; color: #333; }
+.srs-pagination a { color: #1565c0; cursor: pointer; margin: 0 2px; }
+.srs-pagination .cur-page { font-weight: 700; color: #1a1a1a; background: #e0e9ff; padding: 1px 6px; border-radius: 2px; }
+
+/* ── Edit Employee Rule Set dialog (UKG classic) ─────── */
+.ers-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 400; display: none; align-items: center; justify-content: center; }
+.ers-overlay.open { display: flex; }
+.ers-window { background: #fff; width: 920px; max-height: 92vh; display: flex; flex-direction: column; box-shadow: 0 4px 24px rgba(0,0,0,0.4); border: 1px solid #888; }
+.ers-titlebar { background: #3c6db0; color: #fff; padding: 5px 10px; font-size: 12px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.ers-titlebar-text { display: flex; align-items: center; gap: 8px; }
+.ers-win-icon { font-size: 14px; }
+.ers-win-controls { display: flex; gap: 0; }
+.ers-win-btn { width: 26px; height: 22px; background: #c0c0c0; border: 1px solid #888; color: #333; font-size: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.ers-win-btn:hover { background: #e0e0e0; }
+.ers-win-btn.close:hover { background: #c62828; color: #fff; }
+.ers-form { padding: 10px 14px 6px; flex-shrink: 0; border-bottom: 1px solid #ddd; }
+.ers-form-row { display: flex; align-items: flex-start; gap: 20px; margin-bottom: 8px; flex-wrap: wrap; }
+.ers-field { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.ers-field label { color: #333; font-size: 13px; white-space: nowrap; }
+.ers-field label.req::before { content: '*'; color: #d32f2f; margin-right: 2px; }
+.ers-input { border: 1px solid #aaa; padding: 3px 7px; font-size: 13px; border-radius: 1px; }
+.ers-input.wide { width: 280px; }
+.ers-textarea { border: 1px solid #aaa; padding: 3px 7px; font-size: 13px; width: 280px; height: 44px; resize: vertical; font-family: inherit; border-radius: 1px; }
+.ers-select { border: 1px solid #aaa; padding: 3px 6px; font-size: 13px; border-radius: 1px; background: #fff; }
+.ers-cal-icon { color: #1565c0; font-size: 16px; cursor: pointer; vertical-align: middle; }
+.ers-checkbox-row { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #333; margin-bottom: 8px; }
+.ers-tab-row { display: flex; gap: 0; padding: 0; margin: 0; border-bottom: 1px solid #ccc; flex-shrink: 0; flex-wrap: nowrap; overflow-x: auto; background: #fff; }
+.ers-tab { padding: 6px 12px; font-size: 13px; color: #1565c0; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; text-decoration: underline; margin-bottom: -1px; }
+.ers-tab:hover { background: #f0f0f0; }
+.ers-tab.active { color: #1a1a1a; font-weight: 700; text-decoration: none; border-bottom: 2px solid #1a1a1a; }
+.ers-tab.tt-tab { color: #2e7d32; font-weight: 600; }
+.ers-tab.tt-tab.active { color: #1a1a1a; }
+.ers-content { flex: 1; overflow-y: auto; padding: 10px 14px; }
+.ers-rule-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ers-rule-table thead tr { background: #1565c0; }
+.ers-rule-table thead th { padding: 7px 10px; color: #fff; font-weight: 600; text-align: center; font-size: 13px; border-right: 1px solid #5b8ccc; }
+.ers-rule-table thead th:first-child { text-align: left; }
+.ers-rule-table .sub-header { background: #1565c0; }
+.ers-rule-table .sub-header th { padding: 5px 8px; font-size: 12px; font-weight: 600; border-right: 1px solid #5b8ccc; border-top: 1px solid #5b8ccc; }
+.ers-rule-table tbody td { padding: 8px 10px; border-bottom: 1px solid #ddd; vertical-align: middle; color: #333; font-size: 13px; }
+.ers-rule-table tbody td.center { text-align: center; }
+.ers-sev-select { border: 1px solid #bbb; padding: 3px 6px; font-size: 12.5px; border-radius: 1px; background: #fff; }
+.ers-footer { padding: 8px 14px; border-top: 1px solid #ddd; display: flex; gap: 6px; flex-shrink: 0; background: #f5f5f5; }
+.ers-btn { background: #1565c0; color: #fff; border: 1px solid #0d47a1; padding: 5px 16px; font-size: 13px; border-radius: 2px; cursor: pointer; font-weight: 600; }
+.ers-btn:hover { background: #0d47a1; }
+.ers-btn-cancel { background: #f0f0f0; color: #333; border: 1px solid #aaa; padding: 5px 16px; font-size: 13px; border-radius: 2px; cursor: pointer; }
+.ers-btn-cancel:hover { background: #e0e0e0; }
+/* Tab panels */
+.ers-panel { display: none; }
+.ers-panel.active { display: block; }
+
+/* ── Schedule Planner ────────────────────────────────── */
+.sp-view-bar { background: #f5f5f5; border-bottom: 1px solid #ddd; padding: 6px 14px; display: flex; align-items: center; gap: 10px; flex-shrink: 0; flex-wrap: wrap; }
+.sp-view-sel { border: 1px solid #bbb; padding: 3px 8px; font-size: 12px; border-radius: 2px; background: #fff; color: #333; }
+.sp-btn { background: #0c4a3e; color: #fff; border: none; padding: 5px 14px; border-radius: 14px; font-size: 12px; cursor: pointer; font-weight: 600; }
+.sp-btn-outline { background: #fff; color: #333; border: 1px solid #bbb; padding: 5px 14px; border-radius: 14px; font-size: 12px; cursor: pointer; }
+.sp-body { flex: 1; overflow: auto; padding: 0; }
+.sp-grid { min-width: 1100px; }
+.sp-day-headers { display: grid; grid-template-columns: 180px repeat(7, 1fr); background: #f8f8f8; border-bottom: 2px solid #c8c8c8; position: sticky; top: 0; z-index: 10; }
+.sp-dh-label { padding: 8px 10px; font-weight: 700; font-size: 11.5px; color: #555; border-right: 1px solid #ddd; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.sp-dh-label .day-name { display: block; }
+.sp-dh-label .day-date { display: block; font-size: 13px; font-weight: 700; }
+.sp-dh-label.today { background: #fce4ec; color: #b71c1c; }
+.sp-dh-label.today .day-date { color: #b71c1c; }
+.sp-emp-header { padding: 8px 10px; font-size: 12px; color: #555; border-right: 1px solid #ddd; background: #f8f8f8; display: flex; flex-direction: column; justify-content: center; }
+.sp-emp-header strong { font-size: 12.5px; color: #222; }
+.sp-emp-header span { font-size: 11px; color: #888; }
+.sp-row { display: grid; grid-template-columns: 180px repeat(7, 1fr); border-bottom: 1px solid #eee; min-height: 64px; }
+.sp-row-header { padding: 8px 10px; border-right: 1px solid #ddd; background: #fafafa; display: flex; flex-direction: column; justify-content: center; }
+.sp-row-header strong { font-size: 12.5px; color: #222; font-weight: 600; }
+.sp-row-header span { font-size: 11px; color: #888; }
+.sp-cell { border-right: 1px solid #ddd; padding: 6px 4px; display: flex; flex-direction: column; gap: 2px; align-items: stretch; justify-content: center; }
+.sp-cell.today { background: rgba(255,235,238,0.3); }
+.sp-shift-block { display: flex; flex-direction: row; align-items: center; gap: 2px; flex-wrap: nowrap; overflow: hidden; }
+.sp-travel { background: #00796b; color: #fff; font-size: 10px; font-weight: 700; padding: 3px 5px; border-radius: 3px; white-space: nowrap; flex-shrink: 0; }
+.sp-travel.violation { background: #c62828; cursor: pointer; position: relative; }
+.sp-travel.violation .sp-tooltip { display: none; position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); width: 220px; background: #333; color: #fff; font-size: 11px; padding: 7px 10px; border-radius: 4px; z-index: 200; white-space: normal; pointer-events: none; }
+.sp-travel.violation:hover .sp-tooltip { display: block; }
+.sp-work { background: #5c35a0; color: #fff; font-size: 10px; font-weight: 700; padding: 3px 5px; border-radius: 3px; white-space: nowrap; flex-shrink: 0; }
+.sp-open { background: #e65100; color: #fff; font-size: 10.5px; font-weight: 700; padding: 5px 8px; border-radius: 3px; cursor: pointer; text-align: center; width: 100%; }
+.sp-open:hover { background: #bf360c; }
+.sp-off { color: #bbb; font-size: 11px; text-align: center; width: 100%; }
+.sp-open-row-header { background: #fff3e0; }
+
+/* Legend */
+.sp-legend { display: flex; align-items: center; gap: 16px; padding: 10px 16px; background: #f9f9f9; border-top: 1px solid #e0e0e0; flex-shrink: 0; font-size: 12px; color: #555; flex-wrap: wrap; }
+.legend-item { display: flex; align-items: center; gap: 5px; }
+.legend-box { width: 14px; height: 14px; border-radius: 2px; }
+
+/* Violations panel */
+.rv-panel { border-top: 2px solid #1565c0; background: #fff; flex-shrink: 0; }
+.rv-panel-header { display: flex; align-items: center; padding: 8px 16px; border-bottom: 1px solid #e0e0e0; cursor: pointer; background: #f5f5f5; gap: 8px; }
+.rv-panel-header strong { font-size: 13px; color: #333; }
+.rv-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.rv-table th { padding: 8px 14px; text-align: left; font-weight: 600; color: #333; font-size: 12px; border-bottom: 1px solid #ddd; background: #f9f9f9; }
+.rv-table td { padding: 7px 14px; border-bottom: 1px solid #eee; color: #444; }
+.rv-table tr:hover td { background: #f9f9f9; }
+.btn-view { background: #fff; border: 1px solid #bbb; color: #333; padding: 3px 10px; border-radius: 3px; font-size: 11.5px; cursor: pointer; }
+
+/* ── Call List ───────────────────────────────────────── */
+.cl-info-bar { background: #e8f0fe; border-bottom: 1px solid #c5d4f5; padding: 10px 20px; display: flex; align-items: center; gap: 14px; flex-shrink: 0; flex-wrap: wrap; }
+.cl-info-main { font-size: 13px; font-weight: 600; color: #1a237e; }
+.cl-config-box { margin-left: auto; background: #fff; border: 1px solid #ddd; border-radius: 3px; padding: 5px 10px; font-size: 11px; color: #666; line-height: 1.6; }
+.cl-config-box a { color: #1565c0; }
+.cl-note-row { font-size: 12px; color: #888; font-style: italic; padding: 8px 12px; background: #f9f9f9; }
+.btn-contact { background: #0c4a3e; color: #fff; border: none; padding: 4px 12px; border-radius: 12px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.btn-contact:hover { background: #084035; }
+.btn-back { background: #fff; border: 1.5px solid #aaa; color: #444; padding: 6px 18px; border-radius: 20px; font-size: 13px; cursor: pointer; }
+.status-ok { color: #2e7d32; font-weight: 700; }
+.status-warn { color: #999; }
+
+/* ── Toast ──────────────────────────────────────────── */
+.toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); background: #2e7d32; color: #fff; padding: 10px 26px; border-radius: 4px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,0.22); opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 999; white-space: nowrap; }
+.toast.show { opacity: 1; }
+
+/* ── NAV DRAWER ─────────────────────────────────────── */
+.nav-drawer-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.40); z-index:200; display:none; }
+.nav-drawer-overlay.open { display:block; }
+.nav-drawer { position:fixed; left:0; top:0; bottom:0; width:260px; background:#fff; z-index:201; transform:translateX(-100%); transition:transform 0.25s ease; box-shadow:4px 0 20px rgba(0,0,0,0.25); display:flex; flex-direction:column; }
+.nav-drawer.open { transform:translateX(0); }
+.nd-header { background:#0c4a3e; padding:12px 16px; display:flex; align-items:center; justify-content:space-between; flex-shrink:0; }
+.nd-close { color:#fff; font-size:18px; cursor:pointer; opacity:0.8; line-height:1; }
+.nd-close:hover { opacity:1; }
+.nd-section { padding:14px 16px 4px; font-size:10px; font-weight:700; color:#aaa; text-transform:uppercase; letter-spacing:0.7px; }
+.nd-item { padding:10px 20px; font-size:13px; color:#333; cursor:pointer; border-left:3px solid transparent; transition:background 0.12s; }
+.nd-item:hover { background:#f0faf0; border-left-color:#0c4a3e; color:#0c4a3e; }
+.nd-group { display:flex; align-items:center; justify-content:space-between; padding:10px 16px; font-size:13px; color:#333; cursor:pointer; }
+.nd-group:hover { background:#f5f5f5; }
+.nd-group-icon { font-size:14px; color:#555; margin-right:8px; }
+.nd-group-chevron { font-size:10px; color:#999; }
+.nd-sub { padding-left:0; }
+.nd-sub-item { padding:8px 16px 8px 44px; font-size:12.5px; color:#444; cursor:pointer; border-left:3px solid transparent; }
+.nd-sub-item:hover { background:#f0faf0; color:#0c4a3e; }
+.nd-sub-item.active-section { font-weight:600; color:#0c4a3e; }
+.nd-sub-sub { padding-left:0; }
+.nd-sub-sub-item { padding:7px 16px 7px 58px; font-size:12px; color:#555; cursor:pointer; }
+.nd-sub-sub-item:hover { background:#f0faf0; color:#0c4a3e; }
+.nd-new-sub { padding:7px 16px 7px 58px; font-size:12px; color:#00796b; cursor:pointer; background:#e8f5e9; border-left:3px solid #2e7d32; display:flex; align-items:center; gap:6px; }
+.nd-new-sub:hover { background:#c8e6c9; }
+.nd-user-header { display:flex; align-items:center; gap:10px; padding:14px 16px 10px; border-bottom:1px solid #eee; }
+.nd-avatar { width:38px; height:38px; border-radius:50%; background:#0c4a3e; color:#fff; font-size:14px; font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.nd-user-name { font-size:13px; font-weight:600; color:#222; }
+.nd-user-role { font-size:11px; color:#888; }
+
+/* ══ SCHEDULE PLANNER v2 ══════════════════════════════ */
+.sp2-screen{display:none;flex-direction:column;height:100vh;background:#f5f5f5;overflow:hidden}.sp2-screen.active{display:flex}
+.sp2-hdr{background:linear-gradient(90deg,#0c4a3e 65%,#1b6b5a);height:48px;display:flex;align-items:center;padding:0 14px;gap:10px;flex-shrink:0}
+.sp2-hdr-badge{background:#fff;color:#0c4a3e;font-weight:900;font-size:12px;padding:3px 8px;border-radius:4px}
+.sp2-hdr-title{color:#fff;font-size:14px;font-weight:400;flex:1}
+.sp2-hdr-icons{display:flex;gap:16px;align-items:center}
+.sp2-hdr-icons span{color:rgba(255,255,255,.8);font-size:15px;cursor:pointer}
+.sp2-notif-dot{position:absolute;top:-5px;right:-5px;background:#e65100;color:#fff;font-size:8px;border-radius:50%;width:14px;height:14px;display:flex;align-items:center;justify-content:center;font-weight:800}
+.sp2-view-bar{background:#fff;border-bottom:1px solid #e0e0e0;height:36px;display:flex;align-items:center;padding:0 14px;flex-shrink:0;gap:0}
+.sp2-view-btn{font-size:12.5px;color:#1565c0;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:3px}
+.sp2-vbar-right{margin-left:auto;display:flex;align-items:center;gap:14px;font-size:12px}
+.sp2-period-lbl{color:#1565c0;font-weight:600;cursor:pointer}
+.sp2-loaded-chip{background:#e8f5e9;color:#2e7d32;font-size:11px;font-weight:700;padding:2px 9px;border-radius:10px}
+.sp2-toolbar{background:#f7f7f7;border-bottom:1px solid #ddd;height:46px;display:flex;align-items:center;padding:0 10px;flex-shrink:0;gap:0}
+.sp2-tool2{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:5px 10px;border-radius:3px;cursor:pointer;gap:1px;min-width:52px}
+.sp2-tool2:hover{background:#eaeaea}
+.sp2-tool2-icon{font-size:17px;color:#333}
+.sp2-tool2-lbl{font-size:10px;color:#555;white-space:nowrap}
+.sp2-tool2-dis .sp2-tool2-icon{color:#ccc}.sp2-tool2-dis .sp2-tool2-lbl{color:#ccc}
+.sp2-tool-sep2{width:1px;background:#ddd;height:28px;margin:0 6px;flex-shrink:0}
+.sp2-toolbar-r{margin-left:auto;display:flex;align-items:center;gap:4px}
+.sp2-tr-btn{display:flex;align-items:center;gap:4px;font-size:12px;color:#444;cursor:pointer;padding:5px 10px;border-radius:3px}
+.sp2-tr-btn:hover{background:#eaeaea}
+.sp2-scroll-area{flex:1;overflow:auto;min-height:0;background:#fff}
+.sp2-inner{display:inline-block;min-width:100%}
+.sp2-week-row{display:flex;border-bottom:1px solid #ddd;position:sticky;top:0;z-index:14;background:#fff}
+.sp2-week-corner{width:200px;flex-shrink:0;border-right:2px solid #ddd;position:sticky;left:0;z-index:15;background:#f9f9f9;display:flex;align-items:center;padding:0 10px;gap:4px}
+.sp2-wc-lbl{font-size:12px;font-weight:700;color:#333}
+.sp2-wc-cnt{font-size:11px;color:#888}
+.sp2-week-cell{text-align:center;font-size:11px;font-weight:700;padding:4px 0;border-right:2px solid #e0e0e0;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:#fff;color:#444}
+.sp2-week-cur{color:#1565c0}
+.sp2-dayhdr-row{display:flex;border-bottom:1px solid #ddd;position:sticky;top:24px;z-index:14;background:#f9f9f9}
+.sp2-dayhdr-corner{width:200px;flex-shrink:0;border-right:2px solid #ddd;position:sticky;left:0;z-index:15;background:#f9f9f9;display:flex;align-items:center;padding:0 8px;gap:5px}
+.sp2-search-sm{border:1px solid #e0e0e0;border-radius:3px;padding:3px 7px;font-size:11.5px;width:120px}
+.sp2-dayhdr-cell{flex-shrink:0;border-right:1px solid #e8e8e8;background:#f9f9f9;overflow:hidden}
+.sp2-dayhdr-today{background:#fff3e0}
+.sp2-day-lbl{font-size:11.5px;font-weight:700;color:#333;padding:2px 6px 0}
+.sp2-day-lbl-today{color:#c62828}
+.sp2-ticks2{display:flex}
+.sp2-tick2{font-size:9px;color:#bbb;text-align:left;padding-left:2px;border-left:1px solid #eee;flex-shrink:0;line-height:14px}
+.sp2-emp-row{display:flex;border-bottom:1px solid #f0f0f0}
+.sp2-emp-name-col{width:200px;flex-shrink:0;border-right:2px solid #ddd;display:flex;align-items:center;padding:0 8px;gap:6px;background:#fff;position:sticky;left:0;z-index:8;height:52px}
+.sp2-emp-cb{width:14px;height:14px;flex-shrink:0;cursor:pointer}
+.sp2-emp-bar{width:4px;height:28px;border-radius:2px;flex-shrink:0}
+.sp2-bar-ph{background:#5c35a5}.sp2-bar-te{background:#1565c0}.sp2-bar-ce{background:#00796b}
+.sp2-emp-txt{display:flex;flex-direction:column}
+.sp2-emp-nm{font-size:12px;font-weight:600;color:#222}
+.sp2-emp-rl{font-size:10px;color:#999}
+.sp2-day-col2{position:relative;flex-shrink:0;border-right:1px solid #ebebeb;height:52px}
+.sp2-today-col2{background:rgba(255,243,224,.4)}
+.sp2-blk2{position:absolute;height:22px;top:15px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:8.5px;font-weight:700;overflow:hidden;white-space:nowrap;cursor:pointer;padding:0 3px;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.sp2-blk2:hover{filter:brightness(1.1)}
+.sp2-blk-tr2{background:#ef6c00;color:#fff;z-index:4;font-size:8px}
+.sp2-blk-tr-viol{background:#b71c1c;color:#fff;z-index:4;font-size:8px}
+.sp2-blk-ph2{background:#5c35a5;color:#fff;z-index:2}
+.sp2-blk-te2{background:#1565c0;color:#fff;z-index:2}
+.sp2-blk-ce2{background:#00796b;color:#fff;z-index:2}
+.sp2-blk-br-ph{background:#9575cd;color:#fff;z-index:5}
+.sp2-blk-br-te{background:#42a5f5;color:#fff;z-index:5}
+.sp2-blk-br-ce{background:#4db6ac;color:#fff;z-index:5}
+.sp2-off2{position:absolute;top:19px;left:6px;font-size:10px;color:#ccc;font-style:italic}
+.sp2-today-vline{position:absolute;top:0;bottom:0;width:2px;background:#c62828;z-index:6;pointer-events:none;opacity:.7}
+.sp2-bottom{border-top:2px solid #ccc;background:#fff;flex-shrink:0}
+.sp2-btabs{display:flex;background:#f5f5f5;border-bottom:1px solid #ddd}
+.sp2-btab{padding:9px 20px;font-size:12.5px;color:#666;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;flex-shrink:0}
+.sp2-btab:hover{background:#efefef;color:#333}
+.sp2-btab-on{color:#c62828;font-weight:700;border-bottom-color:#c62828;background:#fff}
+.sp2-btab-body{display:none;padding:12px 16px;max-height:155px;overflow-y:auto;font-size:12px;color:#666}
+.sp2-tab-on{display:block}
+.sp2-viol-bar{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.sp2-vchip{font-size:12px;font-weight:700;padding:3px 12px;border-radius:12px}
+.sp2-vchip-e{background:#ffebee;color:#c62828}
+.sp2-vchip-k{background:#e8f5e9;color:#2e7d32}
+.sp2-vtbl{width:100%;border-collapse:collapse;font-size:12px}
+.sp2-vtbl th{background:#b71c1c;color:#fff;padding:6px 10px;text-align:left;font-size:11.5px}
+.sp2-vtbl td{padding:6px 10px;border-bottom:1px solid #f0f0f0;vertical-align:middle}
+.sp2-vtbl tr:hover td{background:#fff5f5}
+.sp2-vbadge-e{background:#ffebee;color:#c62828;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px}
+.sp2-vbadge-k{background:#e8f5e9;color:#2e7d32;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px}
+/* ── Context Menu ─────────────────────────────────── */
+.sp2-ctx-bg{display:none;position:fixed;inset:0;z-index:90}
+.sp2-ctx-bg.sp2-active{display:block}
+.sp2-ctx-popup{display:none;position:fixed;background:#fff;border-radius:12px;box-shadow:0 8px 32px rgba(0,0,0,.18);width:480px;z-index:100;overflow:hidden}
+.sp2-ctx-popup.sp2-active{display:block}
+.sp2-ctx-emp-hdr{padding:20px 24px 14px}
+.sp2-ctx-emp-name{font-size:20px;font-weight:700;color:#111}
+.sp2-ctx-emp-asn{font-size:12px;color:#999;margin-top:2px}
+.sp2-ctx-emp-role{font-size:13px;color:#555;margin-top:1px}
+.sp2-ctx-actions{display:flex;border-top:1px solid #f0f0f0;padding:16px 0 12px}
+.sp2-ctx-act{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;padding:8px 4px;border-radius:6px}
+.sp2-ctx-act:hover{background:#f5f5f5}
+.sp2-ctx-act-icon{font-size:20px}
+.sp2-ctx-act-lbl{font-size:10px;color:#555;text-align:center;line-height:1.3}
+/* ── Right Curtain ────────────────────────────────── */
+.sp2-curtain-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:150}
+.sp2-curtain-bg.sp2-active{display:block}
+.sp2-curtain{position:fixed;right:0;top:0;bottom:0;width:380px;background:#fff;box-shadow:-4px 0 24px rgba(0,0,0,.18);z-index:160;display:flex;flex-direction:column;overflow:hidden;transform:translateX(100%);transition:transform .25s ease}
+.sp2-curtain.sp2-active{transform:translateX(0)}
+.sp2-curtain-hdr{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid #e8e8e8;flex-shrink:0}
+.sp2-curtain-close{font-size:16px;color:#555;cursor:pointer;width:24px;text-align:center}
+.sp2-curtain-title{font-size:18px;font-weight:700;color:#111}
+.sp2-curtain-sub{font-size:12px;color:#888;margin-left:4px}
+.sp2-curtain-body{flex:1;overflow-y:auto;padding:16px 20px}
+.sp2-curtain-footer{display:flex;gap:10px;padding:12px 20px;border-top:1px solid #e8e8e8;flex-shrink:0;justify-content:flex-end}
+.sp2-c-cancel{padding:9px 24px;border:1px solid #ccc;border-radius:20px;background:#fff;cursor:pointer;font-size:13px}
+.sp2-c-apply{padding:9px 24px;background:#111;color:#fff;border:none;border-radius:20px;cursor:pointer;font-size:13px}
+/* ── Add Shift Curtain ────────────────────────────── */
+.sp2-shift-timerow{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid #f0f0f0}
+.sp2-shift-timeval{font-size:15px;font-weight:600;color:#111}
+.sp2-field-lbl{font-size:11px;color:#888;margin-bottom:3px}
+.sp2-shift-select{width:100%;border:1px solid #ccc;border-radius:6px;padding:7px 10px;font-size:13px;margin-bottom:12px}
+.sp2-shift-asn{font-size:13px;color:#555;margin-bottom:14px;line-height:1.5}
+.sp2-shift-asn small{color:#999;font-size:11px}
+.sp2-tl-preview{background:#f8f8f8;border:1px solid #e8e8e8;border-radius:6px;height:64px;margin-bottom:14px;display:flex;align-items:center;overflow:hidden}
+.sp2-tl-arr{padding:0 10px;color:#bbb;font-size:16px;cursor:pointer}
+.sp2-tl-wrap{flex:1;position:relative;height:24px}
+.sp2-tl-bar{position:absolute;height:24px;background:#7c3aed;border-radius:3px;left:10%;width:60%}
+.sp2-tl-endlbl{font-size:10px;color:#888;position:absolute;bottom:-14px;right:0}
+.sp2-seg-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.sp2-add-seg-btn{font-size:13px;color:#1565c0;cursor:pointer}
+.sp2-assign-checks{display:flex;gap:12px;align-items:center}
+.sp2-assign-chk{display:flex;align-items:center;gap:5px;font-size:12px;color:#444;cursor:pointer;white-space:nowrap}
+.sp2-seg-type-row{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid #e0e0e0;border-radius:6px;padding:9px 12px;margin-bottom:8px;cursor:pointer;position:relative}
+.sp2-seg-type-lbl{font-size:13px;font-weight:600;color:#1565c0}
+.sp2-seg-type-dur{font-size:13px;color:#555}
+.sp2-seg-dd{display:none;position:absolute;top:110%;left:0;right:0;z-index:10;background:#fff;border:1px solid #e0e0e0;border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,.12);padding:12px 16px}
+.sp2-seg-dd.sp2-active{display:block}
+.sp2-seg-dd-title{font-size:12px;font-weight:700;color:#555;margin-bottom:10px}
+.sp2-seg-opt{display:flex;align-items:center;gap:10px;font-size:13px;padding:7px 0;cursor:pointer}
+.sp2-seg-opt:hover{color:#1565c0}
+.sp2-seg-time-row{display:flex;gap:12px;margin-top:8px}
+.sp2-seg-time-f{flex:1}
+.sp2-seg-time-inp{width:100%;border:1px solid #ddd;border-radius:6px;padding:7px 10px;font-size:13px;box-sizing:border-box}
+.sp2-repeat-row{display:flex;align-items:center;gap:8px;font-size:13px;color:#555;margin-top:14px}
+.sp2-repeat-inp{width:48px;border:1px solid #ddd;border-radius:6px;padding:5px 8px;font-size:13px;text-align:center}
+/* ── Transfer Curtain ─────────────────────────────── */
+.sp2-xfr-emp{font-size:20px;font-weight:700;color:#111;margin-bottom:12px}
+.sp2-xfr-row{display:flex;gap:8px;font-size:13px;margin-bottom:5px;align-items:flex-start}
+.sp2-xfr-lbl{color:#888;min-width:110px;flex-shrink:0}
+.sp2-xfr-val{color:#333}
+.sp2-xfr-add{display:flex;align-items:center;gap:10px;padding:13px 0;border-top:1px solid #f0f0f0;cursor:pointer;font-size:14px;color:#111}
+.sp2-xfr-add:hover{color:#1565c0}
+.sp2-xfr-add-icon{font-size:16px;color:#1565c0;width:20px;text-align:center}
+/* ── Business Structure ───────────────────────────── */
+.sp2-biz-cur{border-left:4px solid #7c3aed;padding:8px 12px;border-radius:0 6px 6px 0;background:#faf7ff;margin-bottom:16px}
+.sp2-biz-cur-job{font-size:14px;font-weight:600;color:#111}
+.sp2-biz-cur-dept{font-size:12px;color:#888}
+.sp2-biz-search{display:flex;align-items:center;border:1px solid #ccc;border-radius:6px;padding:8px 12px;gap:8px;margin-bottom:10px}
+.sp2-biz-search input{flex:1;border:none;outline:none;font-size:13px}
+.sp2-biz-search-ic{color:#888;cursor:pointer}
+.sp2-biz-res-hdr{font-size:11.5px;font-weight:700;color:#555;margin-bottom:8px}
+.sp2-biz-res-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #f5f5f5}
+.sp2-biz-res-info{flex:1}
+.sp2-biz-res-title{font-size:13px;font-weight:600}
+.sp2-biz-res-dept{font-size:11px;color:#888}
+/* ── Travel Time Location ─────────────────────────── */
+.sp2-tt-loc{background:#f0f7ff;border:1px solid #bbdefb;border-radius:8px;padding:12px 14px;margin-bottom:16px}
+.sp2-tt-loc-title{font-size:12px;font-weight:700;color:#1565c0;margin-bottom:2px}
+.sp2-tt-loc-sub{font-size:11px;color:#5c8fbd;margin-bottom:8px}
+.sp2-tt-loc-sel{width:100%;border:1px solid #90caf9;border-radius:6px;padding:8px 10px;font-size:13px;background:#fff;cursor:pointer}
+</style>
+</head>
+<body>
+
+<!-- Toast -->
+<div id="toast" class="toast"></div>
+
+<!-- NAV DRAWER -->
+<div id="nav-overlay" class="nav-drawer-overlay" onclick="closeNavDrawer()"></div>
+<div id="nav-drawer" class="nav-drawer">
+  <div class="nd-header">
+    <span class="ukg-badge">UKG</span>
+    <span class="nd-close" onclick="closeNavDrawer()">&#x2715;</span>
+  </div>
+  <div style="overflow-y:auto; flex:1;">
+
+    <!-- User -->
+    <div class="nd-user-header">
+      <div class="nd-avatar">CP</div>
+      <div>
+        <div class="nd-user-name">Charles Princeton</div>
+        <div class="nd-user-role">Myself</div>
+      </div>
+    </div>
+
+    <!-- Time (collapsed) -->
+    <div class="nd-group">
+      <span><span class="nd-group-icon">&#128336;</span> Time</span>
+      <span class="nd-group-chevron">&#x25BC;</span>
+    </div>
+
+    <!-- My team section -->
+    <div class="nd-section">My team</div>
+    <div class="nd-group">
+      <span><span class="nd-group-icon">&#128101;</span> Team time</span>
+      <span class="nd-group-chevron">&#x25BC;</span>
+    </div>
+    <div class="nd-group" onclick="closeNavDrawer(); goTo('schedule-planner')">
+      <span><span class="nd-group-icon">&#128203;</span> Team plan</span>
+      <span class="nd-group-chevron">&#x25BC;</span>
+    </div>
+
+    <!-- Administration section -->
+    <div class="nd-section">Administration</div>
+
+    <!-- Time administration — expanded to match screenshot -->
+    <div class="nd-group" style="background:#f0f4f8; border-left:3px solid #0c4a3e;">
+      <span><span class="nd-group-icon">&#128336;</span> <strong>Time administration</strong></span>
+      <span class="nd-group-chevron">&#x25B2;</span>
+    </div>
+    <div class="nd-sub">
+      <!-- People information — expanded to show Travel Time -->
+      <div class="nd-sub-item active-section" onclick="closeNavDrawer(); goTo('travel-maintenance')">People information</div>
+      <div class="nd-sub-sub">
+        <div class="nd-new-sub" onclick="closeNavDrawer(); goTo('travel-maintenance')">
+          Travel Time <span style="background:#2e7d32;color:#fff;font-size:9px;font-weight:700;padding:1px 5px;border-radius:3px;">NEW</span>
+        </div>
+      </div>
+      <div class="nd-sub-item">Integrations</div>
+      <div class="nd-sub-item">Device manager <span style="float:right;color:#aaa;font-size:11px;">&#x2197;</span></div>
+      <div class="nd-sub-item">Transaction assistant</div>
+      <div class="nd-sub-item">Business processes <span style="float:right;color:#aaa;font-size:11px;">&#x2197;</span></div>
+      <div class="nd-sub-item">Data import tool <span style="float:right;color:#aaa;font-size:11px;">&#x2197;</span></div>
+      <div class="nd-sub-item">Setup data manager <span style="float:right;color:#aaa;font-size:11px;">&#x2197;</span></div>
+      <div class="nd-sub-item">Developer hub <span style="float:right;color:#aaa;font-size:11px;">&#x2197;</span></div>
+      <div class="nd-sub-item">Authentication upgrade</div>
+      <div class="nd-sub-item">Configure SSO</div>
+    </div>
+
+    <div class="nd-group">
+      <span><span class="nd-group-icon">&#128202;</span> Reporting</span>
+    </div>
+    <div class="nd-group">
+      <span><span class="nd-group-icon">&#9881;</span> System Configuration</span>
+      <span class="nd-group-chevron">&#x25BC;</span>
+    </div>
+
+    <!-- Prototype quick nav -->
+    <div class="nd-section" style="margin-top:8px;">Prototype Screens</div>
+    <div class="nd-item" onclick="closeNavDrawer(); goTo('employee-rule-sets')" style="font-size:12px;">&#8594; Employee Rule Sets</div>
+    <div class="nd-item" onclick="closeNavDrawer(); goTo('travel-rule-form')" style="font-size:12px;">&#8594; Travel Time Rule Form</div>
+    <div class="nd-item" onclick="closeNavDrawer(); goTo('schedule-planner')" style="font-size:12px;">&#8594; Schedule Planner</div>
+    <div class="nd-item" onclick="closeNavDrawer(); goTo('call-list')" style="font-size:12px;">&#8594; Call List</div>
+  </div>
+</div>
+
+<!-- Edit Employee Rule Set dialog (global, outside screens) -->
+<div id="rule-dialog" class="ers-overlay">
+  <div class="ers-window">
+
+    <!-- Browser-chrome titlebar -->
+    <div class="ers-titlebar">
+      <div class="ers-titlebar-text">
+        <span class="ers-win-icon">&#x1F4CB;</span>
+        <span>Edit Employee Rule Set &mdash; Pharmacy Hourly Staff</span>
+      </div>
+      <div class="ers-win-controls">
+        <div class="ers-win-btn">&#x2013;</div>
+        <div class="ers-win-btn">&#x25A1;</div>
+        <div class="ers-win-btn close" onclick="closeRuleDialog()">&#x2715;</div>
+      </div>
+    </div>
+
+    <!-- Form fields -->
+    <div class="ers-form">
+      <div class="ers-form-row">
+        <div class="ers-field">
+          <label class="req">Name</label>
+          <input class="ers-input wide" type="text" value="Pharmacy Hourly Staff">
+        </div>
+        <div class="ers-field">
+          <label>Description</label>
+          <textarea class="ers-textarea">Travel time and scheduling rules for hourly pharmacy staff</textarea>
+        </div>
+      </div>
+      <div class="ers-form-row">
+        <div class="ers-field">
+          <label class="req">Week Start Day</label>
+          <select class="ers-select">
+            <option>Sunday</option>
+            <option selected>Monday</option>
+            <option>Saturday</option>
+          </select>
+        </div>
+        <div class="ers-field">
+          <label class="req">Anchor Date</label>
+          <input class="ers-input" type="text" value="01/01/2026" style="width:110px;">
+          <span class="ers-cal-icon">&#x1F4C5;</span>
+        </div>
+        <div class="ers-field">
+          <label>Night Start Time</label>
+          <input class="ers-input" type="text" value="22:00" style="width:80px;">
+        </div>
+        <div class="ers-field">
+          <label>Night End Time</label>
+          <input class="ers-input" type="text" value="06:00" style="width:80px;">
+        </div>
+      </div>
+      <div class="ers-checkbox-row">
+        <input type="checkbox" id="flex-hours-chk">
+        <label for="flex-hours-chk">Enable Flexible Hours</label>
+      </div>
+    </div>
+
+    <!-- Tab row -->
+    <div class="ers-tab-row">
+      <div class="ers-tab active" onclick="switchErsTab('job')">Job</div>
+      <div class="ers-tab" onclick="switchErsTab('hours')">Hours</div>
+      <div class="ers-tab" onclick="switchErsTab('overtime')">Overtime</div>
+      <div class="ers-tab" onclick="switchErsTab('shifts')">Shifts</div>
+      <div class="ers-tab" onclick="switchErsTab('days')">Days</div>
+      <div class="ers-tab" onclick="switchErsTab('certifications')">Certifications</div>
+      <div class="ers-tab" onclick="switchErsTab('rest')">Rest</div>
+      <div class="ers-tab" onclick="switchErsTab('period-hours')">Period Hours</div>
+      <div class="ers-tab" onclick="switchErsTab('events')">Events</div>
+      <div class="ers-tab" onclick="switchErsTab('split-shift')">Split Shift</div>
+      <div class="ers-tab" onclick="switchErsTab('extensible')">Extensible Rules</div>
+      <div class="ers-tab tt-tab" onclick="switchErsTab('travel-time')">Travel Time <span style="font-size:10px;background:#2e7d32;color:#fff;border-radius:8px;padding:1px 5px;margin-left:3px;">NEW</span></div>
+    </div>
+
+    <!-- Tab panels -->
+    <div class="ers-content">
+
+      <!-- JOB panel -->
+      <div id="ers-panel-job" class="ers-panel active">
+        <table class="ers-rule-table">
+          <thead>
+            <tr>
+              <th rowspan="2" style="text-align:left;min-width:160px;">Rule</th>
+              <th rowspan="2">Severity</th>
+              <th colspan="3">Amount Parameters</th>
+            </tr>
+            <tr class="sub-header">
+              <th>Min</th><th>Max</th><th>Unit</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Max Shifts Per Day</td>
+              <td class="center"><select class="ers-sev-select"><option>Hard</option><option>Soft</option></select></td>
+              <td class="center">1</td><td class="center">1</td><td class="center">shift(s)</td>
+            </tr>
+            <tr>
+              <td>Max Consecutive Days</td>
+              <td class="center"><select class="ers-sev-select"><option>Hard</option><option>Soft</option></select></td>
+              <td class="center">&mdash;</td><td class="center">5</td><td class="center">day(s)</td>
+            </tr>
+            <tr>
+              <td>Min Rest Between Shifts</td>
+              <td class="center"><select class="ers-sev-select"><option>Hard</option><option>Soft</option></select></td>
+              <td class="center">10</td><td class="center">&mdash;</td><td class="center">hour(s)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- HOURS panel -->
+      <div id="ers-panel-hours" class="ers-panel">
+        <p style="color:#888;font-size:13px;padding:20px 0;">Hours rules configured in this rule set.</p>
+      </div>
+
+      <!-- OVERTIME panel -->
+      <div id="ers-panel-overtime" class="ers-panel">
+        <p style="color:#888;font-size:13px;padding:20px 0;">Overtime rules configured in this rule set.</p>
+      </div>
+
+      <!-- SHIFTS panel -->
+      <div id="ers-panel-shifts" class="ers-panel">
+        <p style="color:#888;font-size:13px;padding:20px 0;">Shift rules configured in this rule set.</p>
+      </div>
+
+      <!-- DAYS panel -->
+      <div id="ers-panel-days" class="ers-panel">
+        <p style="color:#888;font-size:13px;padding:20px 0;">Days rules configured in this rule set.</p>
+      </div>
+
+      <!-- CERTIFICATIONS panel -->
+      <div id="ers-panel-certifications" class="ers-panel">
+        <p style="color:#888;font-size:13px;padding:20px 0;">Certification rules configured in this rule set.</p>
+      </div>
+
+      <!-- REST panel -->
+      <div id="ers-panel-rest" class="ers-panel">
+        <p style="color:#888;font-size:13px;padding:20px 0;">Rest rules configured in this rule set.</p>
+      </div>
+
+      <!-- PERIOD HOURS panel -->
+      <div id="ers-panel-period-hours" class="ers-panel">
+        <p style="color:#888;font-size:13px;padding:20px 0;">Period hours rules configured in this rule set.</p>
+      </div>
+
+      <!-- EVENTS panel -->
+      <div id="ers-panel-events" class="ers-panel">
+        <p style="color:#888;font-size:13px;padding:20px 0;">Event rules configured in this rule set.</p>
+      </div>
+
+      <!-- SPLIT SHIFT panel -->
+      <div id="ers-panel-split-shift" class="ers-panel">
+        <p style="color:#888;font-size:13px;padding:20px 0;">Split shift rules configured in this rule set.</p>
+      </div>
+
+      <!-- EXTENSIBLE RULES panel -->
+      <div id="ers-panel-extensible" class="ers-panel">
+        <p style="color:#888;font-size:13px;padding:20px 0;">Extensible rules configured in this rule set.</p>
+      </div>
+
+      <!-- TRAVEL TIME panel -->
+      <div id="ers-panel-travel-time" class="ers-panel">
+        <div class="info-note" style="margin-bottom:12px;">
+          <strong>&#x2139;</strong> Travel Time rules control the maximum commute distance/time allowed when assigning employees to stores during schedule generation.
+        </div>
+        <table class="ers-rule-table" style="margin-bottom:14px;">
+          <thead>
+            <tr>
+              <th style="text-align:left;min-width:160px;">Rule Name</th>
+              <th>Metric</th>
+              <th>Direction</th>
+              <th>Min</th>
+              <th>Max</th>
+              <th>Scope</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span style="color:#1565c0;text-decoration:underline;cursor:pointer;">Pharmacy Travel Limit</span></td>
+              <td class="center">Time (min)</td>
+              <td class="center">Both</td>
+              <td class="center">0 min</td>
+              <td class="center">60 min</td>
+              <td class="center">All Eligible Jobs</td>
+              <td class="center"><span class="status-ok">&#x2705; Active</span></td>
+            </tr>
+          </tbody>
+        </table>
+        <button class="ers-btn" onclick="closeRuleDialog(); goTo('travel-rule-form')">+ Add New Travel Time Rule</button>
+      </div>
+
+    </div><!-- end ers-content -->
+
+    <!-- Footer -->
+    <div class="ers-footer">
+      <button class="ers-btn" onclick="closeRuleDialog(); showToast('Employee Rule Set saved successfully.')">Save &amp; Close</button>
+      <button class="ers-btn-cancel" onclick="closeRuleDialog()">Cancel</button>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ============================================================
+     SCREEN 1 — SETUP (Time Application Setup)
+     ============================================================ -->
+<div id="screen-setup" class="screen active">
+  <div class="ukg-header">
+    <span class="hamburger" onclick="toggleNavDrawer()">&#9776;</span>
+    <span class="ukg-badge">UKG</span>
+    <span class="ukg-title">Time application setup</span>
+    <div class="ukg-help">?</div>
+  </div>
+
+  <div class="page-body">
+    <div class="setup-h1">Setup</div>
+    <a class="expand-all">Expand All</a>
+
+    <div class="setup-grid">
+      <!-- Col 1 -->
+      <div>
+        <div class="setup-row"><span>Access Profiles</span><span class="arrow">&#x25BC;</span></div>
+        <div class="setup-row"><span>Accruals</span><span class="arrow">&#x25BC;</span></div>
+        <div class="setup-row"><span>Activities Setup</span><span class="arrow">&#x25BC;</span></div>
+        <div class="setup-row"><span>Attendance Setup</span><span class="arrow">&#x25BC;</span></div>
+        <div class="setup-row"><span>Attestation</span><span class="arrow">&#x25BC;</span></div>
+        <div class="setup-row"><span>Business Process Setup</span><span class="arrow">&#x25BC;</span></div>
+        <div class="setup-row"><span>Business Structure Setup</span><span class="arrow">&#x25BC;</span></div>
+        <div class="setup-row"><span>Calendar Views Setup</span><span class="arrow">&#x25BC;</span></div>
+      </div>
+
+      <!-- Col 2 -->
+      <div>
+        <div class="setup-row"><span>Common Setup</span><span class="arrow">&#x25BC;</span></div>
+        <div class="setup-row"><span class="setup-section-link">Display Preferences</span><span class="arrow">&#x25BC;</span></div>
+        <div class="setup-row"><span>Employee Self Service</span><span class="arrow">&#x25BC;</span></div>
+        <div class="setup-row"><span>Employment Terms</span><span class="arrow">&#x25BC;</span></div>
+        <div class="setup-row"><span class="setup-section-link">Event/Notification</span><span class="arrow">&#x25BC;</span></div>
+        <div class="setup-row"><span>Forecaster Setup</span><span class="arrow">&#x25BC;</span></div>
+        <div class="setup-row"><span class="setup-section-link">HCM Profile Setup</span><span class="arrow">&#x25BC;</span></div>
+        <div class="setup-row"><span>Integrations Setup</span><span class="arrow">&#x25BC;</span></div>
+      </div>
+
+      <!-- Col 3 — Scheduler Setup expanded -->
+      <div>
+        <div class="setup-row"><span>KPI Builder</span><span class="arrow">&#x25BC;</span></div>
+        <div class="setup-row"><span>Leave Setup</span><span class="arrow">&#x25BC;</span></div>
+        <div class="setup-row"><span>Pay Policies</span><span class="arrow">&#x25BC;</span></div>
+
+        <div class="sch-header">
+          <span>Scheduler Setup</span>
+          <span style="color:#999; font-size:11px;">&#x25B2;</span>
+        </div>
+        <div>
+          <div class="sch-sub-link">Pattern Templates</div>
+
+          <div class="sch-sub-header">Schedule Rules</div>
+          <div class="sch-sub-link nav" onclick="goTo('employee-rule-sets')">Schedule Rule Sets</div>
+          <div class="sch-sub-link">Schedule Event Rule</div>
+          <div class="sch-sub-link">Occurrence Definition</div>
+          <div class="sch-sub-link">Schedule Event</div>
+          <div class="sch-sub-link">Period Definition</div>
+
+          <div class="sch-sub-header">Team Plan</div>
+          <div class="sch-sub-link nav" onclick="goTo('schedule-planner')">Schedule Planner</div>
+
+          <div class="sch-sub-header">Predictive Scheduling</div>
+          <div class="sch-sub-link">Schedule Change Criteria</div>
+          <div class="sch-sub-link">Predictive Scheduling Bonuses</div>
+          <div class="sch-sub-link">Predictive Scheduling Rules</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="fab-group">
+    <div class="fab fab-gear">&#x2699;</div>
+    <div class="fab fab-minus">&minus;</div>
+  </div>
+</div>
+
+
+<!-- ============================================================
+     SCREEN 2 — TRAVEL TIME MAINTENANCE
+     ============================================================ -->
+<div id="screen-travel-maintenance" class="screen">
+  <div class="ukg-header">
+    <span class="hamburger" onclick="toggleNavDrawer()">&#9776;</span>
+    <span class="ukg-badge">UKG</span>
+    <span class="ukg-title">Travel Time Maintenance</span>
+    <div class="ukg-help">?</div>
+  </div>
+
+  <div class="breadcrumb">
+    <a onclick="goTo('setup')">Administration</a> &rsaquo;
+    <span>Time Administration</span> &rsaquo;
+    <a onclick="goTo('setup')">People Information</a> &rsaquo;
+    <span>Travel Time</span>
+  </div>
+
+  <div class="tt-layout">
+    <!-- LEFT PANEL -->
+    <div class="tt-left">
+      <div class="tt-left-header">
+        <h2>Travel Time</h2>
+      </div>
+      <div class="tt-left-filters">
+        <select>
+          <option>All Locations</option>
+          <option>Store #1201</option>
+          <option>Store #1202</option>
+          <option>Store #1405</option>
+        </select>
+        <input type="text" placeholder="&#x1F50D; Search employees...">
+      </div>
+      <div class="tt-emp-list">
+        <div class="tt-emp-row selected" onclick="selectEmployee(this)">
+          <div class="tt-emp-name">Sarah Mitchell</div>
+          <div class="tt-emp-job">Pharmacy Tech</div>
+          <span class="tt-emp-badge badge-eligible">&#x2705; Eligible</span>
+        </div>
+        <div class="tt-emp-row" onclick="selectEmployee(this)">
+          <div class="tt-emp-name">James Rodriguez</div>
+          <div class="tt-emp-job">Pharmacist</div>
+          <span class="tt-emp-badge badge-eligible">&#x2705; Eligible</span>
+        </div>
+        <div class="tt-emp-row" onclick="selectEmployee(this)">
+          <div class="tt-emp-name">Priya Kapoor</div>
+          <div class="tt-emp-job">Pharmacy Tech</div>
+          <span class="tt-emp-badge badge-issue">&#x26A0; Address Issue</span>
+        </div>
+        <div class="tt-emp-row" onclick="selectEmployee(this)">
+          <div class="tt-emp-name">Tom Burton</div>
+          <div class="tt-emp-job">Pharmacy Tech</div>
+          <span class="tt-emp-badge badge-eligible">&#x2705; Eligible</span>
+        </div>
+        <div class="tt-emp-row" onclick="selectEmployee(this)">
+          <div class="tt-emp-name">Emily Chen</div>
+          <div class="tt-emp-job">Pharmacist</div>
+          <span class="tt-emp-badge badge-eligible">&#x2705; Eligible</span>
+        </div>
+        <div class="tt-emp-row" onclick="selectEmployee(this)">
+          <div class="tt-emp-name">Mark Williams</div>
+          <div class="tt-emp-job">Pharmacy Tech</div>
+          <span class="tt-emp-badge badge-ineligible">&#x1F6AB; Not Eligible</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL (Sarah Mitchell detail — pre-rendered) -->
+    <div class="tt-right">
+
+      <!-- ── Employee heading ── -->
+      <div class="pi-emp-heading">Sarah Mitchell &nbsp;<span style="font-size:14px;color:#888;font-weight:400;">E-10421</span></div>
+
+      <!-- ── People Information two-column block ── -->
+      <div class="pi-two-col">
+        <div>
+          <div class="pi-col-header">Employee</div>
+          <div class="pi-field">
+            <div class="pi-field-label">Employment Status:</div>
+            <div class="pi-field-value">Active (As of 3/15/2018)</div>
+          </div>
+          <div class="pi-field">
+            <div class="pi-field-label">Timekeeping:</div>
+            <div class="pi-field-value">Hourly Timekeeping</div>
+          </div>
+          <div class="pi-field">
+            <div class="pi-field-label">Hire Date:</div>
+            <div class="pi-field-value">3/15/2018</div>
+          </div>
+          <div class="pi-field">
+            <div class="pi-field-label">Accruals Profile:</div>
+            <div class="pi-field-value">Pharmacy Hourly</div>
+          </div>
+        </div>
+        <div>
+          <div class="pi-col-header">User Details</div>
+          <div class="pi-field">
+            <div class="pi-field-label">Username:</div>
+            <div class="pi-field-value">sarah.mitchell</div>
+          </div>
+          <div class="pi-field">
+            <div class="pi-field-label">Account Status:</div>
+            <div class="pi-field-value">Active (As of 3/15/2018)</div>
+          </div>
+          <div class="pi-field">
+            <div class="pi-field-label">Last Password Change:</div>
+            <div class="pi-field-value">1/15/2026 9:00 AM</div>
+          </div>
+          <div class="pi-field">
+            <div class="pi-field-label">Account is Locked:</div>
+            <div class="pi-field-value">No</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Timekeeping + Role badges ── -->
+      <div class="pi-badge-row" style="margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid #e8e8e8;">
+        <span style="font-size:12.5px;color:#555;font-weight:600;">Timekeeping:</span>
+        <span class="pi-badge pi-badge-hourly">Hourly Timekeeping</span>
+        <span style="font-size:12.5px;color:#555;font-weight:600;margin-left:12px;">Role:</span>
+        <span class="pi-badge pi-badge-employee">Employee</span>
+      </div>
+
+      <!-- ── Eligibility ── -->
+      <div class="tt-section">
+        <div class="tt-section-title">Eligibility</div>
+        <div class="toggle-wrap" style="margin-bottom:6px;">
+          <label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label>
+          <span class="toggle-label on">Travel Time Eligible</span>
+        </div>
+        <div style="font-size:12px;color:#777;margin-left:46px;">Requires Travel Time Computation — controls Google API cost allocation</div>
+      </div>
+
+      <!-- ── Address & Home Store ── -->
+      <div class="tt-section">
+        <div class="tt-section-title">Address &amp; Home Store</div>
+        <div class="tt-field-row">
+          <span class="tt-field-label">Home Address</span>
+          <div class="tt-readonly">4821 Maple Drive, Houston TX 77001</div>
+        </div>
+        <div class="tt-field-row">
+          <span class="tt-field-label">Home Store</span>
+          <span class="badge-home-store">Store #1201 &mdash; Memorial &nbsp;&nbsp; 0 min &middot; home store</span>
+        </div>
+      </div>
+
+      <!-- ── Allocated Stores ── -->
+      <div class="tt-section">
+        <div class="tt-section-title">Allocated Stores</div>
+
+        <!-- Toolbar: Radius filter + Manual add -->
+        <div class="alloc-toolbar">
+          <div class="alloc-radius-group">
+            <span class="alloc-radius-label">&#x1F4CD; Auto-select by radius from home:</span>
+            <input type="number" id="radius-km-input" class="alloc-radius-input" value="50" min="1" max="500" />
+            <span class="alloc-radius-unit">km</span>
+            <button class="btn-apply-radius" onclick="applyRadius()">Apply</button>
+          </div>
+          <button class="btn-add-store" onclick="openAddStoreModal()">+ Add Store Manually</button>
+        </div>
+
+        <table class="alloc-table">
+          <thead>
+            <tr>
+              <th>Store</th>
+              <th>Address</th>
+              <th>Google Coordinates</th>
+              <th>Home Store</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>#1201 &mdash; Memorial</strong></td>
+              <td>4521 Memorial Dr, Houston TX 77007</td>
+              <td><span class="alloc-coord">29.7604&deg; N, 95.3698&deg; W</span></td>
+              <td class="home-badge-cell">&#x2705; Home</td>
+            </tr>
+            <tr>
+              <td><strong>#1202 &mdash; Westfield</strong></td>
+              <td>8723 Westfield Blvd, Houston TX 77080</td>
+              <td><span class="alloc-coord">29.7889&deg; N, 95.4262&deg; W</span></td>
+              <td style="color:#bbb;">&mdash;</td>
+            </tr>
+            <tr>
+              <td><strong>#1405 &mdash; Katy Freeway</strong></td>
+              <td>11234 Katy Freeway, Houston TX 77043</td>
+              <td><span class="alloc-coord">29.7960&deg; N, 95.5659&deg; W</span></td>
+              <td style="color:#bbb;">&mdash;</td>
+            </tr>
+            <tr>
+              <td><strong>#1507 &mdash; Sugar Land</strong></td>
+              <td>2341 Highway 6, Sugar Land TX 77498</td>
+              <td><span class="alloc-coord">29.5882&deg; N, 95.6357&deg; W</span></td>
+              <td style="color:#bbb;">&mdash;</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ── Pre-computed Travel Matrix ── -->
+      <div class="tt-section">
+        <div class="tt-section-title">Pre-computed Travel Matrix</div>
+        <div class="matrix-header-row">
+          <span class="matrix-refreshed">Last refreshed: May 10, 2026</span>
+          <button class="btn-outline" onclick="showToast('Matrix refresh triggered.')">&#x1F504; Refresh</button>
+        </div>
+        <div class="matrix-tabs">
+          <div class="matrix-tab active" id="tab-time" onclick="switchTab('time')">Time (min)</div>
+          <div class="matrix-tab" id="tab-dist" onclick="switchTab('distance')">Distance (km)</div>
+        </div>
+        <div id="matrix-container">
+          <!-- TIME TABLE -->
+          <table class="matrix-table tt-time-view">
+            <thead>
+              <tr>
+                <th>Store</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="home-row">
+                <td>#1201 Memorial (Home)</td>
+                <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td>
+              </tr>
+              <tr>
+                <td>#1202 Westfield</td>
+                <td>28</td><td>31</td><td>27</td><td>29</td><td>33</td>
+                <td class="override-cell">25<span class="override-star" title="Manually overridden">&#x2605;</span></td>
+                <td>19</td>
+              </tr>
+              <tr>
+                <td>#1405 Katy Freeway</td>
+                <td>44</td><td>47</td><td>43</td><td>46</td><td>51</td><td>38</td><td>35</td>
+              </tr>
+              <tr>
+                <td>#1507 Sugar Land</td>
+                <td>58</td><td>62</td><td>56</td><td>60</td><td>65</td><td>51</td><td>48</td>
+              </tr>
+            </tbody>
+          </table>
+          <!-- DISTANCE TABLE -->
+          <table class="matrix-table tt-dist-view">
+            <thead>
+              <tr>
+                <th>Store</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="home-row">
+                <td>#1201 Memorial (Home)</td>
+                <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td>
+              </tr>
+              <tr>
+                <td>#1202 Westfield</td>
+                <td>18</td><td>20</td><td>17</td><td>19</td><td>22</td><td>14</td><td>12</td>
+              </tr>
+              <tr>
+                <td>#1405 Katy Freeway</td>
+                <td>28</td><td>30</td><td>27</td><td>29</td><td>33</td><td>24</td><td>22</td>
+              </tr>
+              <tr>
+                <td>#1507 Sugar Land</td>
+                <td>37</td><td>40</td><td>36</td><td>38</td><td>42</td><td>33</td><td>31</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grey-note" style="margin-top:6px;">&#x2605; = manually overridden value &nbsp;&nbsp; Cap threshold: <strong>90 min</strong> (System Setting) &nbsp;&nbsp; No anomalies detected</div>
+
+        <!-- Override button -->
+        <button class="btn-override" onclick="openOverrideDialog()">&#x270F; Override Time / Travel Distance</button>
+      </div>
+
+    </div><!-- end tt-right -->
+  </div><!-- end tt-layout -->
+</div><!-- end screen -->
+
+
+<!-- ════ OVERRIDE DIALOG ════ -->
+<div id="override-dialog" class="override-overlay" onclick="if(event.target===this)closeOverrideDialog()">
+  <div class="override-box">
+    <div class="override-titlebar">
+      <span><strong>Override Travel Time / Distance &mdash; Sarah Mitchell</strong></span>
+      <div class="win-btns">
+        <span>&#x2013;</span><span>&#x25A1;</span><span onclick="closeOverrideDialog()">&#x2715;</span>
+      </div>
+    </div>
+
+    <div class="override-body">
+
+      <!-- Complete Override row -->
+      <div class="override-bulk">
+        <strong style="color:#c62828;">Complete Override:</strong>
+        <label>Apply value</label>
+        <input type="number" id="bulk-value" placeholder="e.g. 30" min="0" max="999">
+        <select id="bulk-metric">
+          <option value="time">min (Time)</option>
+          <option value="dist">km (Distance)</option>
+        </select>
+        <button class="btn-apply-all" onclick="applyCompleteOverride()">Apply to All Stores &amp; Days</button>
+        <span style="font-size:11px;color:#999;">Overrides all values in the table below</span>
+      </div>
+
+      <!-- Override tabs -->
+      <div class="matrix-tabs" style="margin-bottom:10px;">
+        <div class="matrix-tab active" id="ov-tab-time" onclick="switchOverrideTab('time')">Time (min)</div>
+        <div class="matrix-tab" id="ov-tab-dist" onclick="switchOverrideTab('distance')">Distance (km)</div>
+      </div>
+
+      <!-- Editable time table -->
+      <div id="ov-time-panel">
+        <table class="override-edit-table">
+          <thead>
+            <tr>
+              <th>Store</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="home-row">
+              <td>#1201 Memorial (Home)</td>
+              <td><input class="override-input ov-time" value="0" readonly style="background:#e8f5e9;"></td>
+              <td><input class="override-input ov-time" value="0" readonly style="background:#e8f5e9;"></td>
+              <td><input class="override-input ov-time" value="0" readonly style="background:#e8f5e9;"></td>
+              <td><input class="override-input ov-time" value="0" readonly style="background:#e8f5e9;"></td>
+              <td><input class="override-input ov-time" value="0" readonly style="background:#e8f5e9;"></td>
+              <td><input class="override-input ov-time" value="0" readonly style="background:#e8f5e9;"></td>
+              <td><input class="override-input ov-time" value="0" readonly style="background:#e8f5e9;"></td>
+            </tr>
+            <tr>
+              <td>#1202 Westfield</td>
+              <td><input class="override-input ov-time" value="28"></td>
+              <td><input class="override-input ov-time" value="31"></td>
+              <td><input class="override-input ov-time" value="27"></td>
+              <td><input class="override-input ov-time" value="29"></td>
+              <td><input class="override-input ov-time" value="33"></td>
+              <td><input class="override-input ov-time" value="25" style="border-color:#f57c00;background:#fff8e1;"></td>
+              <td><input class="override-input ov-time" value="19"></td>
+            </tr>
+            <tr>
+              <td>#1405 Katy Freeway</td>
+              <td><input class="override-input ov-time" value="44"></td>
+              <td><input class="override-input ov-time" value="47"></td>
+              <td><input class="override-input ov-time" value="43"></td>
+              <td><input class="override-input ov-time" value="46"></td>
+              <td><input class="override-input ov-time" value="51"></td>
+              <td><input class="override-input ov-time" value="38"></td>
+              <td><input class="override-input ov-time" value="35"></td>
+            </tr>
+            <tr>
+              <td>#1507 Sugar Land</td>
+              <td><input class="override-input ov-time" value="58"></td>
+              <td><input class="override-input ov-time" value="62"></td>
+              <td><input class="override-input ov-time" value="56"></td>
+              <td><input class="override-input ov-time" value="60"></td>
+              <td><input class="override-input ov-time" value="65"></td>
+              <td><input class="override-input ov-time" value="51"></td>
+              <td><input class="override-input ov-time" value="48"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Editable distance table -->
+      <div id="ov-dist-panel" style="display:none;">
+        <table class="override-edit-table">
+          <thead>
+            <tr>
+              <th>Store</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="home-row">
+              <td>#1201 Memorial (Home)</td>
+              <td><input class="override-input ov-dist" value="0" readonly style="background:#e8f5e9;"></td>
+              <td><input class="override-input ov-dist" value="0" readonly style="background:#e8f5e9;"></td>
+              <td><input class="override-input ov-dist" value="0" readonly style="background:#e8f5e9;"></td>
+              <td><input class="override-input ov-dist" value="0" readonly style="background:#e8f5e9;"></td>
+              <td><input class="override-input ov-dist" value="0" readonly style="background:#e8f5e9;"></td>
+              <td><input class="override-input ov-dist" value="0" readonly style="background:#e8f5e9;"></td>
+              <td><input class="override-input ov-dist" value="0" readonly style="background:#e8f5e9;"></td>
+            </tr>
+            <tr>
+              <td>#1202 Westfield</td>
+              <td><input class="override-input ov-dist" value="18"></td>
+              <td><input class="override-input ov-dist" value="20"></td>
+              <td><input class="override-input ov-dist" value="17"></td>
+              <td><input class="override-input ov-dist" value="19"></td>
+              <td><input class="override-input ov-dist" value="22"></td>
+              <td><input class="override-input ov-dist" value="14"></td>
+              <td><input class="override-input ov-dist" value="12"></td>
+            </tr>
+            <tr>
+              <td>#1405 Katy Freeway</td>
+              <td><input class="override-input ov-dist" value="28"></td>
+              <td><input class="override-input ov-dist" value="30"></td>
+              <td><input class="override-input ov-dist" value="27"></td>
+              <td><input class="override-input ov-dist" value="29"></td>
+              <td><input class="override-input ov-dist" value="33"></td>
+              <td><input class="override-input ov-dist" value="24"></td>
+              <td><input class="override-input ov-dist" value="22"></td>
+            </tr>
+            <tr>
+              <td>#1507 Sugar Land</td>
+              <td><input class="override-input ov-dist" value="37"></td>
+              <td><input class="override-input ov-dist" value="40"></td>
+              <td><input class="override-input ov-dist" value="36"></td>
+              <td><input class="override-input ov-dist" value="38"></td>
+              <td><input class="override-input ov-dist" value="42"></td>
+              <td><input class="override-input ov-dist" value="33"></td>
+              <td><input class="override-input ov-dist" value="31"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div><!-- end body -->
+
+    <div class="override-footer">
+      <button class="btn-cancel-override" onclick="closeOverrideDialog()">Cancel</button>
+      <button class="btn-save-override" onclick="saveOverrides()">Save Overrides</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ============================================================
+     SCREEN 3 — EMPLOYEE RULE SETS
+     ============================================================ -->
+<div id="screen-employee-rule-sets" class="screen">
+  <div class="ukg-header">
+    <span class="hamburger" onclick="toggleNavDrawer()">&#9776;</span>
+    <span class="ukg-badge">UKG</span>
+    <span class="ukg-title">Schedule Rule Sets</span>
+    <div class="ukg-help">?</div>
+  </div>
+
+  <div class="page-body" style="padding-top:0;">
+
+    <!-- Page header -->
+    <div class="srs-page-header">
+      <div class="srs-page-title">Schedule Rule Sets</div>
+      <div class="srs-refreshed">Last Refreshed: Today at 9:42 AM</div>
+    </div>
+
+    <!-- Top tabs -->
+    <div class="srs-top-tabs">
+      <div class="srs-top-tab active">Employee Rule Sets</div>
+      <div class="srs-top-tab">Organizational Rule Sets</div>
+    </div>
+
+    <!-- Action button bar -->
+    <div class="srs-action-bar">
+      <button class="srs-ab-btn" onclick="showToast('New Employee Rule Set form opening...')">New</button>
+      <button class="srs-ab-btn" onclick="showToast('Select a rule set to duplicate.')">Duplicate &#x25BE;</button>
+      <button class="srs-ab-btn" onclick="openRuleDialog()">Edit &#x25BE;</button>
+      <button class="srs-ab-btn" onclick="showToast('Rule set activated.')">Activate</button>
+      <button class="srs-ab-btn" onclick="showToast('Rule set inactivated.')">Inactivate</button>
+      <button class="srs-ab-btn" onclick="showToast('Rule set deleted.')">Delete</button>
+      <button class="srs-ab-btn" onclick="showToast('List refreshed.')">Refresh</button>
+    </div>
+
+    <!-- Search bar -->
+    <div class="srs-search-bar">
+      <input type="text" placeholder="&#x1F50D;  Search Employee Rule Sets..." style="border:1px solid #bbb;padding:4px 10px;font-size:13px;width:300px;border-radius:2px;">
+    </div>
+
+    <!-- List table -->
+    <table class="srs-list-table">
+      <thead>
+        <tr><th>Name</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr class="srs-selected" onclick="openRuleDialog()">
+          <td>Pharmacy Hourly Staff</td>
+          <td>Travel time and scheduling rules for hourly pharmacy staff</td>
+        </tr>
+        <tr onclick="showToast('Pharmacy Salaried selected.')">
+          <td>Pharmacy Salaried</td>
+          <td>Scheduling rules for salaried pharmacy employees</td>
+        </tr>
+        <tr onclick="showToast('General Retail Staff selected.')">
+          <td>General Retail Staff</td>
+          <td>Standard retail scheduling rules</td>
+        </tr>
+        <tr onclick="showToast('Overnight Staff selected.')">
+          <td>Overnight Staff</td>
+          <td>Rules for overnight shift employees</td>
+        </tr>
+        <tr onclick="showToast('Part-Time Flex selected.')">
+          <td>Part-Time Flex</td>
+          <td>Flexible scheduling rules for part-time workers</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Pagination -->
+    <div class="srs-pagination">
+      <span>Rows per page:</span>
+      <select style="border:1px solid #bbb;padding:2px 6px;font-size:12px;border-radius:1px;">
+        <option>25</option><option>50</option><option>100</option>
+      </select>
+      <span>1&ndash;5 of 5</span>
+      <button class="srs-ab-btn" style="padding:2px 8px;" disabled>&lsaquo;</button>
+      <button class="srs-ab-btn" style="padding:2px 8px;" disabled>&rsaquo;</button>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ============================================================
+     SCREEN 4 — TRAVEL TIME RULE FORM
+     ============================================================ -->
+<div id="screen-travel-rule-form" class="screen">
+  <div class="ukg-header">
+    <span class="hamburger" onclick="toggleNavDrawer()">&#9776;</span>
+    <span class="ukg-badge">UKG</span>
+    <span class="ukg-title">Travel Time Rule</span>
+    <div class="ukg-help">?</div>
+  </div>
+
+  <div class="breadcrumb">
+    <a onclick="goTo('setup')">Setup</a> &rsaquo;
+    <a onclick="goTo('employee-rule-sets')">Schedule Rule Sets</a> &rsaquo;
+    <a onclick="goTo('employee-rule-sets')">Employee Rule Sets</a> &rsaquo;
+    <span>Add Travel Time Rule</span>
+  </div>
+
+  <div class="page-body">
+    <div style="display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:4px;">
+      <div>
+        <div class="form-title">Add Travel Time Rule</div>
+        <div class="required-note">* Required field</div>
+      </div>
+      <div class="form-action-bar" style="margin-bottom:0;">
+        <button class="btn-cancel" onclick="goTo('employee-rule-sets')">Cancel</button>
+        <button class="btn-save" onclick="showToast('Travel Time rule saved successfully.'); goTo('employee-rule-sets');">Save Rule</button>
+      </div>
+    </div>
+
+    <hr class="config-divider">
+
+    <div class="config-fields">
+      <span class="field-label req">Rule Name</span>
+      <input class="field-input wide" type="text" placeholder="e.g., Pharmacy Max 60 Min">
+
+      <span class="field-label" style="align-self:start; padding-top:6px;">Description</span>
+      <textarea class="field-input wide desc" placeholder="Optional description..."></textarea>
+
+      <span class="field-label req" style="align-self:start; padding-top:6px;">Rule Type</span>
+      <div class="radio-group">
+        <label><input type="radio" name="rule-type" checked> Per Shift (MVP)</label>
+        <label class="disabled"><input type="radio" name="rule-type" disabled> Period Aggregate (Post-MVP)</label>
+      </div>
+
+      <span class="field-label req" style="align-self:start; padding-top:6px;">Metric</span>
+      <div class="radio-group">
+        <label><input type="radio" name="metric" checked> Time (minutes)</label>
+        <label><input type="radio" name="metric"> Distance (km)</label>
+      </div>
+
+      <span class="field-label req" style="align-self:start; padding-top:6px;">Direction</span>
+      <div style="display:flex; flex-direction:column; gap:10px; padding-top:4px;">
+        <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
+          <input type="checkbox" id="dir-start" checked onchange="handleDirectionChange()">
+          <span>Start Travel <span style="color:#888; font-size:12px;">(morning commute)</span></span>
+        </label>
+        <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
+          <input type="checkbox" id="dir-end" checked onchange="handleDirectionChange()">
+          <span>End Travel <span style="color:#888; font-size:12px;">(return commute)</span></span>
+        </label>
+      </div>
+
+      <div id="thresh-block" style="grid-column:1/-1; display:grid; grid-template-columns:145px 1fr; gap:10px 16px; background:#f4f7fb; border-left:3px solid #90caf9; border-radius:4px; padding:12px 14px;">
+        <div id="thresh-start-block" style="display:contents;">
+          <span class="field-label req" style="color:#1565c0; font-size:12px; font-weight:600;">Start Travel &#8212; Min</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <input class="field-num" type="number" value="0"> <span style="font-size:13px; color:#555;">min</span>
+          </div>
+          <span class="field-label req" style="color:#1565c0; font-size:12px; font-weight:600;">Start Travel &#8212; Max</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <input class="field-num" type="number" value="60"> <span style="font-size:13px; color:#555;">min</span>
+          </div>
+        </div>
+        <div id="thresh-end-block" style="display:contents;">
+          <span class="field-label req" style="color:#2e7d32; font-size:12px; font-weight:600;">End Travel &#8212; Min</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <input class="field-num" type="number" value="0"> <span style="font-size:13px; color:#555;">min</span>
+          </div>
+          <span class="field-label req" style="color:#2e7d32; font-size:12px; font-weight:600;">End Travel &#8212; Max</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <input class="field-num" type="number" value="60"> <span style="font-size:13px; color:#555;">min</span>
+          </div>
+        </div>
+      </div>
+
+      <span class="field-label req" style="align-self:start; padding-top:6px;">Scope</span>
+      <div>
+        <div class="radio-group">
+          <label><input type="radio" name="scope" value="all" checked onchange="handleScopeChange('all')"> All Eligible Jobs</label>
+          <label><input type="radio" name="scope" value="jobs" onchange="handleScopeChange('jobs')"> Specific Jobs</label>
+          <label><input type="radio" name="scope" value="locations" onchange="handleScopeChange('locations')"> Specific Locations</label>
+        </div>
+
+        <!-- Specific Jobs dropdown (shown when Specific Jobs selected) -->
+        <div id="scope-jobs-row" class="scope-dropdown-row" style="display:none;">
+          <label class="scope-dropdown-label">Select Job(s):</label>
+          <select class="scope-dropdown" multiple size="5">
+            <option>Pharmacist</option>
+            <option>Pharmacy Technician</option>
+            <option>Certified Pharmacy Technician</option>
+            <option>Pharmacy Cashier</option>
+            <option>Float Pharmacist</option>
+            <option>Central Fill Technician</option>
+          </select>
+          <span class="scope-hint">Hold Ctrl / Cmd to select multiple jobs.</span>
+        </div>
+
+        <!-- Specific Locations dropdown (shown when Specific Locations selected) -->
+        <div id="scope-locations-row" class="scope-dropdown-row" style="display:none;">
+          <label class="scope-dropdown-label">Select Location(s):</label>
+          <select class="scope-dropdown" multiple size="5">
+            <option>#1201 &mdash; Memorial</option>
+            <option>#1202 &mdash; Westfield</option>
+            <option>#1405 &mdash; Katy Freeway</option>
+            <option>#1507 &mdash; Sugar Land</option>
+            <option>#1601 &mdash; Galleria</option>
+            <option>#1910 &mdash; Pasadena</option>
+            <option>#1955 &mdash; Cypress</option>
+            <option>#2102 &mdash; Friendswood</option>
+          </select>
+          <span class="scope-hint">Hold Ctrl / Cmd to select multiple locations.</span>
+        </div>
+      </div>
+
+      <span class="field-label"></span>
+      <div class="info-box">
+        <span style="font-size:15px; margin-right:5px;">&#x2139;</span>
+        Travel time values are pre-computed nightly using Google Routes Matrix API. No live API calls during schedule generation. Values update on monthly refresh cadence (configurable).
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ============================================================
+     SCREEN 5 — SCHEDULE PLANNER
+     ============================================================ -->
+<div id="screen-schedule-planner" class="sp2-screen">
+  <div class="sp2-hdr">
+    <span onclick="toggleNavDrawer()" style="color:#fff;font-size:20px;cursor:pointer;margin-right:4px">&#9776;</span>
+    <span style="color:rgba(255,255,255,.75);font-size:16px;margin-right:2px">&#x2302;</span>
+    <div class="sp2-hdr-badge">UKG</div>
+    <span class="sp2-hdr-title">Schedule Planner with Absence Calendar</span>
+    <div class="sp2-hdr-icons">
+      <span title="Settings">&#x2699;</span>
+      <span title="Search">&#x1F50D;</span>
+      <span title="Help">&#x2753;</span>
+      <span style="position:relative" title="Notifications">&#x1F514;<span class="sp2-notif-dot">18</span></span>
+    </div>
+  </div>
+  <div class="sp2-view-bar">
+    <div class="sp2-view-btn">View by Employee <span style="font-size:10px">&#x25BC;</span></div>
+    <div class="sp2-vbar-right">
+      <div class="sp2-period-lbl">&#x1F4C5; Current Schedule Period</div>
+      <div style="display:flex;align-items:center;gap:4px;font-size:12px;color:#555;cursor:pointer">&#x1F465; All Home <span style="font-size:10px">&#x25BC;</span></div>
+      <span style="color:#888;cursor:pointer">&#x21BB;</span>
+      <div class="sp2-loaded-chip">Loaded</div>
+      <span style="color:#555;font-weight:600;font-size:12px">02:17</span>
+    </div>
+  </div>
+  <div class="sp2-toolbar">
+    <div class="sp2-tool2"><div class="sp2-tool2-icon">&#x26A1;</div><div class="sp2-tool2-lbl">Quick Actions</div></div>
+    <div class="sp2-tool2"><div class="sp2-tool2-icon">&#x1F441;</div><div class="sp2-tool2-lbl">Show / Hide</div></div>
+    <div class="sp2-tool2"><div class="sp2-tool2-icon">&#x22A6;</div><div class="sp2-tool2-lbl">Table View</div></div>
+    <div class="sp2-tool2"><div class="sp2-tool2-icon">&#x26F6;</div><div class="sp2-tool2-lbl">Zoom</div></div>
+    <div class="sp2-tool2"><div class="sp2-tool2-icon">&#x1F527;</div><div class="sp2-tool2-lbl">Tools</div></div>
+    <div class="sp2-tool-sep2"></div>
+    <div class="sp2-tool2 sp2-tool2-dis"><div class="sp2-tool2-icon">&#x25B6;</div><div class="sp2-tool2-lbl">Generate Schedule</div></div>
+    <div class="sp2-toolbar-r">
+      <div class="sp2-tr-btn" onclick="showToast('Schedule shared.')">&#x21D1; Share</div>
+      <div class="sp2-tr-btn" onclick="showToast('Refreshed.')">&#x21BB; Refresh</div>
+      <div class="sp2-tr-btn" onclick="showToast('Saved.')">&#x1F4BE; Save</div>
+    </div>
+  </div>
+  <div class="sp2-scroll-area" onclick="sp2CellClick(event)">
+    <div class="sp2-inner" style="width:5240px">
+      <div class="sp2-week-row">
+        <div class="sp2-week-corner"><span class="sp2-wc-lbl">Name</span><span class="sp2-wc-cnt">[5/5]</span><span style="margin-left:auto;color:#888;font-size:12px;cursor:pointer">&#x25BC;</span></div>
+        <div class="sp2-week-cell" style="width:4320px">Week 20 &nbsp; Tue 05/13 &ndash; Sun 05/18</div>
+        <div class="sp2-week-cell sp2-week-cur" style="width:720px">&#x25A0; Mon 05/19</div>
+      </div>
+      <div class="sp2-dayhdr-row">
+        <div class="sp2-dayhdr-corner"><span style="font-size:12px;color:#999">&#x1F50D;</span><input class="sp2-search-sm" placeholder="Search..."><span style="font-size:13px;color:#aaa;cursor:pointer">&#x25BD;</span></div>
+<div class="sp2-dayhdr-cell" style="width:720px"><div class="sp2-day-lbl">Tue 05/13</div><div class="sp2-ticks2"><div class="sp2-tick2" style="width:120px">00</div><div class="sp2-tick2" style="width:120px">04</div><div class="sp2-tick2" style="width:120px">08</div><div class="sp2-tick2" style="width:120px">12</div><div class="sp2-tick2" style="width:120px">16</div><div class="sp2-tick2" style="width:120px">20</div></div></div>
+<div class="sp2-dayhdr-cell" style="width:720px"><div class="sp2-day-lbl">Wed 05/14</div><div class="sp2-ticks2"><div class="sp2-tick2" style="width:120px">00</div><div class="sp2-tick2" style="width:120px">04</div><div class="sp2-tick2" style="width:120px">08</div><div class="sp2-tick2" style="width:120px">12</div><div class="sp2-tick2" style="width:120px">16</div><div class="sp2-tick2" style="width:120px">20</div></div></div>
+<div class="sp2-dayhdr-cell" style="width:720px"><div class="sp2-day-lbl">Thu 05/15</div><div class="sp2-ticks2"><div class="sp2-tick2" style="width:120px">00</div><div class="sp2-tick2" style="width:120px">04</div><div class="sp2-tick2" style="width:120px">08</div><div class="sp2-tick2" style="width:120px">12</div><div class="sp2-tick2" style="width:120px">16</div><div class="sp2-tick2" style="width:120px">20</div></div></div>
+<div class="sp2-dayhdr-cell" style="width:720px"><div class="sp2-day-lbl">Fri 05/16</div><div class="sp2-ticks2"><div class="sp2-tick2" style="width:120px">00</div><div class="sp2-tick2" style="width:120px">04</div><div class="sp2-tick2" style="width:120px">08</div><div class="sp2-tick2" style="width:120px">12</div><div class="sp2-tick2" style="width:120px">16</div><div class="sp2-tick2" style="width:120px">20</div></div></div>
+<div class="sp2-dayhdr-cell" style="width:720px"><div class="sp2-day-lbl">Sat 05/17</div><div class="sp2-ticks2"><div class="sp2-tick2" style="width:120px">00</div><div class="sp2-tick2" style="width:120px">04</div><div class="sp2-tick2" style="width:120px">08</div><div class="sp2-tick2" style="width:120px">12</div><div class="sp2-tick2" style="width:120px">16</div><div class="sp2-tick2" style="width:120px">20</div></div></div>
+<div class="sp2-dayhdr-cell" style="width:720px"><div class="sp2-day-lbl">Sun 05/18</div><div class="sp2-ticks2"><div class="sp2-tick2" style="width:120px">00</div><div class="sp2-tick2" style="width:120px">04</div><div class="sp2-tick2" style="width:120px">08</div><div class="sp2-tick2" style="width:120px">12</div><div class="sp2-tick2" style="width:120px">16</div><div class="sp2-tick2" style="width:120px">20</div></div></div>
+<div class="sp2-dayhdr-cell sp2-dayhdr-today" style="width:720px"><div class="sp2-day-lbl sp2-day-lbl-today">Mon 05/19</div><div class="sp2-ticks2"><div class="sp2-tick2" style="width:120px">00</div><div class="sp2-tick2" style="width:120px">04</div><div class="sp2-tick2" style="width:120px">08</div><div class="sp2-tick2" style="width:120px">12</div><div class="sp2-tick2" style="width:120px">16</div><div class="sp2-tick2" style="width:120px">20</div></div></div>
+      </div>
+<div class="sp2-emp-row"><div class="sp2-emp-name-col"><input type="checkbox" class="sp2-emp-cb"><div class="sp2-emp-bar sp2-bar-ph"></div><div class="sp2-emp-txt"><div class="sp2-emp-nm">Mitchell, Sarah</div><div class="sp2-emp-rl">Pharmacist &bull; Hourly</div></div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:256px;width:14px" title="Travel to #1202: 28 min">&#x25B6;28m</div><div class="sp2-blk2 sp2-blk-ph2" style="left:270px;width:240px" title="Pharmacist #1202">9:00&ndash;17:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:390px;width:15px" title="Break 13:00-13:30">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:510px;width:14px" title="Return 28 min">28m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:256px;width:14px" title="Travel to #1202: 28 min">&#x25B6;28m</div><div class="sp2-blk2 sp2-blk-ph2" style="left:270px;width:240px" title="Pharmacist #1202">9:00&ndash;17:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:390px;width:15px" title="Break 13:00-13:30">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:510px;width:14px" title="Return 28 min">28m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:256px;width:14px" title="Travel to #1202: 28 min">&#x25B6;28m</div><div class="sp2-blk2 sp2-blk-ph2" style="left:270px;width:240px" title="Pharmacist #1202">9:00&ndash;17:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:390px;width:15px" title="Break 13:00-13:30">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:510px;width:14px" title="Return 28 min">28m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:256px;width:14px" title="Travel to #1202: 28 min">&#x25B6;28m</div><div class="sp2-blk2 sp2-blk-ph2" style="left:270px;width:240px" title="Pharmacist #1202">9:00&ndash;17:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:390px;width:15px" title="Break 13:00-13:30">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:510px;width:14px" title="Return 28 min">28m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:228px;width:12px" title="Sat travel (override): 25 min">&#x25B6;25m</div><div class="sp2-blk2 sp2-blk-ph2" style="left:240px;width:180px" title="Sat shift #1202">8:00&ndash;14:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:360px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:420px;width:12px" title="Return 25 min">25m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><span class="sp2-off2">Off</span></div><div class="sp2-day-col2 sp2-today-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:256px;width:14px" title="Travel 28 min">&#x25B6;28m</div><div class="sp2-blk2 sp2-blk-ph2" style="left:270px;width:240px" title="Pharmacist">9:00&ndash;17:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:390px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:510px;width:14px" title="Return 28 min">28m&#x25C0;</div><div class="sp2-today-vline" style="left:69px"></div></div></div>
+<div class="sp2-emp-row"><div class="sp2-emp-name-col"><input type="checkbox" class="sp2-emp-cb"><div class="sp2-emp-bar sp2-bar-ph"></div><div class="sp2-emp-txt"><div class="sp2-emp-nm">Patel, James</div><div class="sp2-emp-rl">Pharmacist &bull; Hourly</div></div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:338px;width:22px" title="Travel to #1405: 44 min">&#x25B6;44m</div><div class="sp2-blk2 sp2-blk-ph2" style="left:360px;width:240px" title="Pharmacist #1405">12:00&ndash;20:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:480px;width:15px" title="Break 16:00-16:30">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:600px;width:22px" title="Return 44 min">44m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:338px;width:22px" title="Travel to #1405: 44 min">&#x25B6;44m</div><div class="sp2-blk2 sp2-blk-ph2" style="left:360px;width:240px" title="Pharmacist #1405">12:00&ndash;20:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:480px;width:15px" title="Break 16:00-16:30">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:600px;width:22px" title="Return 44 min">44m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr-viol" style="left:268px;width:32px" title="VIOLATION: 64 min > 60 min max">&#x26A0;64m</div><div class="sp2-blk2 sp2-blk-ph2" style="left:300px;width:180px" title="Emergency #1507 Sugar Land">10:00&ndash;16:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:390px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr-viol" style="left:480px;width:32px" title="VIOLATION: 64 min > 60 min max">64m&#x26A0;</div></div><div class="sp2-day-col2" style="width:720px"><span class="sp2-off2">Off</span></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:278px;width:22px" title="Travel 44 min">&#x25B6;44m</div><div class="sp2-blk2 sp2-blk-ph2" style="left:300px;width:240px" title="#1405">10:00&ndash;18:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:420px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:540px;width:22px" title="Return 44 min">44m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><span class="sp2-off2">Off</span></div><div class="sp2-day-col2 sp2-today-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:338px;width:22px" title="Travel 44 min">&#x25B6;44m</div><div class="sp2-blk2 sp2-blk-ph2" style="left:360px;width:240px" title="#1405">12:00&ndash;20:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:480px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:600px;width:22px" title="Return 44 min">44m&#x25C0;</div><div class="sp2-today-vline" style="left:69px"></div></div></div>
+<div class="sp2-emp-row"><div class="sp2-emp-name-col"><input type="checkbox" class="sp2-emp-cb"><div class="sp2-emp-bar sp2-bar-te"></div><div class="sp2-emp-txt"><div class="sp2-emp-nm">Santos, Maria</div><div class="sp2-emp-rl">Pharmacy Tech &bull; Hourly</div></div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:256px;width:14px" title="Travel 28 min">&#x25B6;28m</div><div class="sp2-blk2 sp2-blk-te2" style="left:270px;width:240px" title="Pharm Tech #1202">9:00&ndash;17:00</div><div class="sp2-blk2 sp2-blk-br-te" style="left:390px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:510px;width:14px" title="Return 28 min">28m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:256px;width:14px" title="Travel 28 min">&#x25B6;28m</div><div class="sp2-blk2 sp2-blk-te2" style="left:270px;width:240px" title="Pharm Tech #1202">9:00&ndash;17:00</div><div class="sp2-blk2 sp2-blk-br-te" style="left:390px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:510px;width:14px" title="Return 28 min">28m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:256px;width:14px" title="Travel 28 min">&#x25B6;28m</div><div class="sp2-blk2 sp2-blk-te2" style="left:270px;width:240px" title="Pharm Tech #1202">9:00&ndash;17:00</div><div class="sp2-blk2 sp2-blk-br-te" style="left:390px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:510px;width:14px" title="Return 28 min">28m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:256px;width:14px" title="Travel 28 min">&#x25B6;28m</div><div class="sp2-blk2 sp2-blk-te2" style="left:270px;width:240px" title="Pharm Tech #1202">9:00&ndash;17:00</div><div class="sp2-blk2 sp2-blk-br-te" style="left:390px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:510px;width:14px" title="Return 28 min">28m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr-viol" style="left:239px;width:31px" title="VIOLATION: 62 min > 60 min max">&#x26A0;62m</div><div class="sp2-blk2 sp2-blk-te2" style="left:270px;width:180px" title="Tech at #1507 Sugar Land">9:00&ndash;15:00</div><div class="sp2-blk2 sp2-blk-br-te" style="left:360px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr-viol" style="left:450px;width:31px" title="VIOLATION: 62 min > 60 min max">62m&#x26A0;</div></div><div class="sp2-day-col2" style="width:720px"><span class="sp2-off2">Off</span></div><div class="sp2-day-col2 sp2-today-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:256px;width:14px" title="Travel 28 min">&#x25B6;28m</div><div class="sp2-blk2 sp2-blk-te2" style="left:270px;width:240px" title="#1202">9:00&ndash;17:00</div><div class="sp2-blk2 sp2-blk-br-te" style="left:390px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:510px;width:14px" title="Return 28 min">28m&#x25C0;</div><div class="sp2-today-vline" style="left:69px"></div></div></div>
+<div class="sp2-emp-row"><div class="sp2-emp-name-col"><input type="checkbox" class="sp2-emp-cb"><div class="sp2-emp-bar sp2-bar-te"></div><div class="sp2-emp-txt"><div class="sp2-emp-nm">Chen, David</div><div class="sp2-emp-rl">Pharmacy Tech &bull; Hourly</div></div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:278px;width:22px" title="Travel 44 min">&#x25B6;44m</div><div class="sp2-blk2 sp2-blk-te2" style="left:300px;width:240px" title="Tech at #1405">10:00&ndash;18:00</div><div class="sp2-blk2 sp2-blk-br-te" style="left:420px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:540px;width:22px" title="Return 44 min">44m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:278px;width:22px" title="Travel 44 min">&#x25B6;44m</div><div class="sp2-blk2 sp2-blk-te2" style="left:300px;width:240px" title="Tech at #1405">10:00&ndash;18:00</div><div class="sp2-blk2 sp2-blk-br-te" style="left:420px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:540px;width:22px" title="Return 44 min">44m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><span class="sp2-off2">Off</span></div><div class="sp2-day-col2" style="width:720px"><span class="sp2-off2">Off</span></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:256px;width:14px" title="Travel 28 min">&#x25B6;28m</div><div class="sp2-blk2 sp2-blk-te2" style="left:270px;width:240px" title="#1202">9:00&ndash;17:00</div><div class="sp2-blk2 sp2-blk-br-te" style="left:390px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:510px;width:14px" title="Return 28 min">28m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><span class="sp2-off2">Off</span></div><div class="sp2-day-col2 sp2-today-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:256px;width:14px" title="Travel 28 min">&#x25B6;28m</div><div class="sp2-blk2 sp2-blk-te2" style="left:270px;width:240px" title="#1202">9:00&ndash;17:00</div><div class="sp2-blk2 sp2-blk-br-te" style="left:390px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:510px;width:14px" title="Return 28 min">28m&#x25C0;</div><div class="sp2-today-vline" style="left:69px"></div></div></div>
+<div class="sp2-emp-row"><div class="sp2-emp-name-col"><input type="checkbox" class="sp2-emp-cb"><div class="sp2-emp-bar sp2-bar-ce"></div><div class="sp2-emp-txt"><div class="sp2-emp-nm">Park, Lisa</div><div class="sp2-emp-rl">Cert. Pharm Tech &bull; Hourly</div></div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:226px;width:14px" title="Travel 28 min">&#x25B6;28m</div><div class="sp2-blk2 sp2-blk-ce2" style="left:240px;width:240px" title="Cert Tech #1202">8:00&ndash;16:00</div><div class="sp2-blk2 sp2-blk-br-ce" style="left:360px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:480px;width:14px" title="Return 28 min">28m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:226px;width:14px" title="Travel 28 min">&#x25B6;28m</div><div class="sp2-blk2 sp2-blk-ce2" style="left:240px;width:240px" title="Cert Tech #1202">8:00&ndash;16:00</div><div class="sp2-blk2 sp2-blk-br-ce" style="left:360px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:480px;width:14px" title="Return 28 min">28m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:226px;width:14px" title="Travel 28 min">&#x25B6;28m</div><div class="sp2-blk2 sp2-blk-ce2" style="left:240px;width:240px" title="Cert Tech #1202">8:00&ndash;16:00</div><div class="sp2-blk2 sp2-blk-br-ce" style="left:360px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:480px;width:14px" title="Return 28 min">28m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:226px;width:14px" title="Travel 28 min">&#x25B6;28m</div><div class="sp2-blk2 sp2-blk-ce2" style="left:240px;width:240px" title="Cert Tech #1202">8:00&ndash;16:00</div><div class="sp2-blk2 sp2-blk-br-ce" style="left:360px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:480px;width:14px" title="Return 28 min">28m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><span class="sp2-off2">Off</span></div><div class="sp2-day-col2" style="width:720px"><span class="sp2-off2">Off</span></div><div class="sp2-day-col2 sp2-today-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:226px;width:14px" title="Travel 28 min">&#x25B6;28m</div><div class="sp2-blk2 sp2-blk-ce2" style="left:240px;width:240px" title="#1202">8:00&ndash;16:00</div><div class="sp2-blk2 sp2-blk-br-ce" style="left:360px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:480px;width:14px" title="Return 28 min">28m&#x25C0;</div><div class="sp2-today-vline" style="left:69px"></div></div></div>
+    </div>
+  </div>
+  <div class="sp2-bottom">
+    <div class="sp2-btabs">
+      <div class="sp2-btab" onclick="sp2Tab('absence')">Absence Calendar</div>
+      <div class="sp2-btab" onclick="sp2Tab('comments')">Comments</div>
+      <div class="sp2-btab" onclick="sp2Tab('audit')">Audit</div>
+      <div class="sp2-btab" onclick="sp2Tab('coverage')">Coverage</div>
+      <div class="sp2-btab sp2-btab-on" id="sp2tab-violations" onclick="sp2Tab('violations')">&#x26A0; Violations (2)</div>
+    </div>
+    <div class="sp2-btab-body" id="sp2body-absence"><em>No absences in current period.</em></div>
+    <div class="sp2-btab-body" id="sp2body-comments"><em>No comments.</em></div>
+    <div class="sp2-btab-body" id="sp2body-audit"><em>No recent audit events.</em></div>
+    <div class="sp2-btab-body" id="sp2body-coverage"><em>Coverage analysis not available in this view.</em></div>
+    <div class="sp2-btab-body sp2-tab-on" id="sp2body-violations">
+      <div class="sp2-viol-bar">
+        <span class="sp2-vchip sp2-vchip-e">&#x274C; 2 Violations</span>
+        <span class="sp2-vchip sp2-vchip-k">&#x2705; 8 Shifts Compliant</span>
+        <span style="font-size:11.5px;color:#888;margin-left:6px">Rule: <strong>Pharmacy Travel Limit</strong> &mdash; Max 60 min travel</span>
+      </div>
+      <table class="sp2-vtbl">
+        <thead><tr><th>Employee</th><th>Role</th><th>Date</th><th>Store</th><th>Calculated Travel</th><th>Max Allowed</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Santos, Maria</strong></td><td>Pharmacy Tech</td><td>Sat 05/17</td><td>#1507 &mdash; Sugar Land</td><td style="color:#c62828;font-weight:700">62 min</td><td>60 min</td><td><span class="sp2-vbadge-e">&#x26A0; Exceeds by 2 min</span></td></tr>
+          <tr><td><strong>Patel, James</strong></td><td>Pharmacist</td><td>Thu 05/15</td><td>#1507 &mdash; Sugar Land</td><td style="color:#c62828;font-weight:700">64 min</td><td>60 min</td><td><span class="sp2-vbadge-e">&#x26A0; Exceeds by 4 min</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ADD STORE MODAL ═══════════════════════════════════════ -->
+<div class="add-store-overlay" id="add-store-overlay">
+  <div class="add-store-box">
+    <div class="override-titlebar">
+      <span style="font-weight:600;">Add Allocated Store &mdash; Sarah Mitchell</span>
+      <div class="win-btns"><span onclick="closeAddStoreModal()" title="Close">&#x2715;</span></div>
+    </div>
+    <div class="add-store-body">
+      <input type="text" class="add-store-search" id="store-search-input"
+             placeholder="&#x1F50D; Search by store number or name..."
+             oninput="filterStoreList()" />
+      <div class="add-store-hint">Select one or more stores to manually add to this employee&rsquo;s allocation. Already-allocated stores are not shown.</div>
+      <div class="store-list" id="store-list">
+        <label class="store-list-item"><input type="checkbox" value="1601" onchange="updateAddStoreCount()" />
+          <span class="store-item-name">#1601 &mdash; Galleria</span>
+          <span class="store-item-addr">5085 Westheimer Rd, Houston TX 77056</span>
+          <span class="store-item-dist">18 km</span></label>
+        <label class="store-list-item"><input type="checkbox" value="1910" onchange="updateAddStoreCount()" />
+          <span class="store-item-name">#1910 &mdash; Pasadena</span>
+          <span class="store-item-addr">3702 Spencer Hwy, Pasadena TX 77504</span>
+          <span class="store-item-dist">29 km</span></label>
+        <label class="store-list-item"><input type="checkbox" value="2102" onchange="updateAddStoreCount()" />
+          <span class="store-item-name">#2102 &mdash; Friendswood</span>
+          <span class="store-item-addr">101 W Edgewood Dr, Friendswood TX 77546</span>
+          <span class="store-item-dist">37 km</span></label>
+        <label class="store-list-item"><input type="checkbox" value="2015" onchange="updateAddStoreCount()" />
+          <span class="store-item-name">#2015 &mdash; Baytown</span>
+          <span class="store-item-addr">4800 Garth Rd, Baytown TX 77521</span>
+          <span class="store-item-dist">48 km</span></label>
+        <label class="store-list-item"><input type="checkbox" value="1703" onchange="updateAddStoreCount()" />
+          <span class="store-item-name">#1703 &mdash; Pearland</span>
+          <span class="store-item-addr">11200 Broadway St, Pearland TX 77584</span>
+          <span class="store-item-dist">42 km</span></label>
+        <label class="store-list-item"><input type="checkbox" value="1802" onchange="updateAddStoreCount()" />
+          <span class="store-item-name">#1802 &mdash; The Woodlands</span>
+          <span class="store-item-addr">1201 Lake Woodlands Dr, The Woodlands TX 77380</span>
+          <span class="store-item-dist">56 km</span></label>
+        <label class="store-list-item"><input type="checkbox" value="1955" onchange="updateAddStoreCount()" />
+          <span class="store-item-name">#1955 &mdash; Cypress</span>
+          <span class="store-item-addr">9720 Barker Cypress Rd, Cypress TX 77433</span>
+          <span class="store-item-dist">38 km</span></label>
+        <label class="store-list-item"><input type="checkbox" value="2210" onchange="updateAddStoreCount()" />
+          <span class="store-item-name">#2210 &mdash; League City</span>
+          <span class="store-item-addr">2700 W Main St, League City TX 77573</span>
+          <span class="store-item-dist">63 km</span></label>
+      </div>
+    </div>
+    <div class="add-store-footer">
+      <span class="add-store-selected-count" id="add-store-count">0 stores selected</span>
+      <button class="btn-apply-all" onclick="addSelectedStores()">Add Selected</button>
+      <button class="btn-cancel-modal" onclick="closeAddStoreModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function goTo(id) {
+  document.querySelectorAll('.screen,.sp2-screen').forEach(function(s) { s.classList.remove('active'); });
+  if (document.getElementById('screen-' + id) && document.getElementById('screen-' + id).classList.contains('sp2-screen')) {
+    document.getElementById('screen-' + id).classList.add('active'); window.scrollTo(0,0); return; }
+
+  var el = document.getElementById('screen-' + id);
+  if (el) { el.classList.add('active'); window.scrollTo(0, 0); }
+}
+
+function toggleNavDrawer() {
+  var d = document.getElementById('nav-drawer');
+  var o = document.getElementById('nav-overlay');
+  d.classList.toggle('open');
+  o.classList.toggle('open');
+}
+
+function closeNavDrawer() {
+  document.getElementById('nav-drawer').classList.remove('open');
+  document.getElementById('nav-overlay').classList.remove('open');
+}
+
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(function() { t.classList.remove('show'); }, 3000);
+}
+
+function switchTab(tab) {
+  var container = document.getElementById('matrix-container');
+  container.classList.toggle('dist-active', tab === 'distance');
+  document.getElementById('tab-time').classList.toggle('active', tab === 'time');
+  document.getElementById('tab-dist').classList.toggle('active', tab === 'distance');
+}
+
+function openRuleDialog() {
+  document.getElementById('rule-dialog').classList.add('open');
+  switchErsTab('job');
+}
+
+function closeRuleDialog() {
+  document.getElementById('rule-dialog').classList.remove('open');
+}
+
+function switchErsTab(tab) {
+  var panels = document.querySelectorAll('.ers-panel');
+  panels.forEach(function(p) { p.classList.remove('active'); });
+  var tabs = document.querySelectorAll('.ers-tab');
+  tabs.forEach(function(t) { t.classList.remove('active'); });
+  var panel = document.getElementById('ers-panel-' + tab);
+  if (panel) { panel.classList.add('active'); }
+  tabs.forEach(function(t) {
+    if (t.getAttribute('onclick') && t.getAttribute('onclick').indexOf("'" + tab + "'") !== -1) {
+      t.classList.add('active');
+    }
+  });
+}
+
+function selectEmployee(el) {
+  document.querySelectorAll('.tt-emp-row').forEach(function(r) { r.classList.remove('selected'); });
+  el.classList.add('selected');
+}
+
+function toggleViolations() {
+  var body = document.getElementById('rv-body');
+  var chevron = document.getElementById('rv-chevron');
+  if (body.style.display === 'none') {
+    body.style.display = '';
+    chevron.innerHTML = '&#x25B2;';
+  } else {
+    body.style.display = 'none';
+    chevron.innerHTML = '&#x25BC;';
+  }
+}
+
+/* ── Override Dialog ──────────────────────────────────── */
+function openOverrideDialog() {
+  document.getElementById('override-dialog').classList.add('open');
+}
+function closeOverrideDialog() {
+  document.getElementById('override-dialog').classList.remove('open');
+}
+function switchOverrideTab(tab) {
+  var isTime = tab === 'time';
+  document.getElementById('ov-time-panel').style.display = isTime ? '' : 'none';
+  document.getElementById('ov-dist-panel').style.display = isTime ? 'none' : '';
+  document.getElementById('ov-tab-time').classList.toggle('active', isTime);
+  document.getElementById('ov-tab-dist').classList.toggle('active', !isTime);
+}
+function applyCompleteOverride() {
+  var val = document.getElementById('bulk-value').value;
+  if (!val) { showToast('Please enter a value to apply.'); return; }
+  var metric = document.getElementById('bulk-metric').value;
+  var cls = metric === 'time' ? 'ov-time' : 'ov-dist';
+  var inputs = document.querySelectorAll('.' + cls);
+  inputs.forEach(function(inp) {
+    if (!inp.readOnly) { inp.value = val; inp.style.background = '#fff8e1'; inp.style.borderColor = '#f57c00'; }
+  });
+  switchOverrideTab(metric === 'time' ? 'time' : 'distance');
+  showToast('Complete override applied: ' + val + (metric === 'time' ? ' min' : ' km') + ' for all stores and days.');
+}
+function saveOverrides() {
+  closeOverrideDialog();
+  showToast('Override values saved for Sarah Mitchell.');
+}
+
+/* ── Scope conditional dropdowns ─────────────────────── */
+/* sp2 tab switcher */
+function sp2Tab(name) {
+  var tabs = ['absence','comments','audit','coverage','violations'];
+  tabs.forEach(function(t) {
+    var b = document.getElementById('sp2body-' + t);
+    if (b) b.classList.toggle('sp2-tab-on', t === name);
+  });
+  document.querySelectorAll('.sp2-btab').forEach(function(el) {
+    var oc = el.getAttribute('onclick') || '';
+    el.classList.toggle('sp2-btab-on', oc.indexOf("'" + name + "'") !== -1);
+  });
+}
+
+function handleScopeChange(val) {
+  document.getElementById('scope-jobs-row').style.display = val === 'jobs' ? '' : 'none';
+  document.getElementById('scope-locations-row').style.display = val === 'locations' ? '' : 'none';
+}
+
+function handleDirectionChange() {
+  var startChecked = document.getElementById('dir-start').checked;
+  var endChecked   = document.getElementById('dir-end').checked;
+  var threshBlock  = document.getElementById('thresh-block');
+  var threshStart  = document.getElementById('thresh-start-block');
+  var threshEnd    = document.getElementById('thresh-end-block');
+  threshBlock.style.display = (startChecked || endChecked) ? 'grid' : 'none';
+  threshStart.style.display = startChecked ? 'contents' : 'none';
+  threshEnd.style.display   = endChecked   ? 'contents' : 'none';
+}
+
+/* ── Add Store Modal ──────────────────────────────────── */
+function openAddStoreModal() {
+  document.getElementById('add-store-overlay').classList.add('open');
+  document.getElementById('store-search-input').value = '';
+  filterStoreList();
+  updateAddStoreCount();
+}
+function closeAddStoreModal() {
+  document.getElementById('add-store-overlay').classList.remove('open');
+}
+function filterStoreList() {
+  var q = document.getElementById('store-search-input').value.toLowerCase();
+  document.querySelectorAll('.store-list-item').forEach(function(item) {
+    var visible = !item.dataset.added && (q === '' || item.textContent.toLowerCase().indexOf(q) !== -1);
+    item.style.display = visible ? '' : 'none';
+  });
+}
+function updateAddStoreCount() {
+  var n = document.querySelectorAll('.store-list-item input:checked').length;
+  document.getElementById('add-store-count').textContent = n + (n === 1 ? ' store selected' : ' stores selected');
+}
+function addSelectedStores() {
+  var checked = document.querySelectorAll('.store-list-item input:checked');
+  if (checked.length === 0) { showToast('Please select at least one store.'); return; }
+  var tbody = document.querySelector('.alloc-table tbody');
+  checked.forEach(function(cb) {
+    var item = cb.closest('.store-list-item');
+    var name = item.querySelector('.store-item-name').textContent;
+    var addr = item.querySelector('.store-item-addr').textContent;
+    var dist = item.querySelector('.store-item-dist').textContent;
+    var tr = document.createElement('tr');
+    tr.setAttribute('data-dist-km', parseFloat(dist));
+    tr.innerHTML =
+      '<td><strong>' + name + '</strong><span class="tag-manual">MANUAL</span></td>' +
+      '<td>' + addr + '</td>' +
+      '<td><span class="alloc-coord">Pending computation</span></td>' +
+      '<td style="color:#bbb;">&mdash;</td>';
+    tbody.appendChild(tr);
+    item.dataset.added = '1';
+    cb.checked = false;
+    item.style.display = 'none';
+  });
+  updateAddStoreCount();
+  closeAddStoreModal();
+  showToast(checked.length + ' store(s) added to allocation. Travel matrix will update on next refresh.');
+}
+
+/* ── Radius Filter ────────────────────────────────────── */
+function applyRadius() {
+  var km = parseFloat(document.getElementById('radius-km-input').value);
+  if (isNaN(km) || km <= 0) { showToast('Please enter a valid radius in km.'); return; }
+  // Distances for demo stores (km from home store #1201)
+  var storeDists = {
+    '1201': 0, '1202': 14, '1405': 32, '1507': 52
+  };
+  var rows = document.querySelectorAll('.alloc-table tbody tr');
+  var inCount = 0, outCount = 0;
+  rows.forEach(function(row) {
+    var nameCell = row.querySelector('td strong');
+    if (!nameCell) return;
+    // Extract store number (e.g. "#1202")
+    var match = nameCell.textContent.match(/#(\d+)/);
+    if (!match) return;
+    var num = match[1];
+    var dist = storeDists[num];
+    if (dist === undefined) {
+      // manually added rows carry data-dist-km
+      dist = parseFloat(row.getAttribute('data-dist-km')) || 999;
+    }
+    if (dist === 0) { row.style.opacity = '1'; row.style.outline = ''; return; } // home always in
+    if (dist <= km) {
+      row.style.opacity = '1';
+      row.style.outline = '2px solid #a5d6a7';
+      inCount++;
+    } else {
+      row.style.opacity = '0.38';
+      row.style.outline = '1px dashed #ef9a9a';
+      outCount++;
+    }
+  });
+  showToast(inCount + ' store(s) within ' + km + ' km.' + (outCount ? ' ' + outCount + ' store(s) outside radius dimmed.' : ''));
+}
+
+// Boot
+goTo('setup');
+
+/* ════ SP2 Context Menu & Curtain Functions ════════════════════════════════════ */
+function sp2CellClick(e) {
+  var el = e.target;
+  while (el && el !== e.currentTarget) {
+    if (el.classList && (el.classList.contains('sp2-blk2') || el.classList.contains('sp2-blk-tr2') || el.classList.contains('sp2-blk-tr-viol'))) return;
+    el = el.parentElement;
+  }
+  var col = e.target;
+  while (col && !col.classList.contains('sp2-day-col2')) col = col.parentElement;
+  if (!col) return;
+  var row = col.parentElement;
+  var nameEl = row && row.querySelector('.sp2-emp-nm');
+  if (nameEl) document.getElementById('sp2-ctx-name').textContent = nameEl.textContent;
+  var popup = document.getElementById('sp2-ctx-popup');
+  var x = Math.min(e.clientX, window.innerWidth - 490);
+  var y = Math.min(e.clientY + 10, window.innerHeight - 180);
+  popup.style.left = x + 'px';
+  popup.style.top = y + 'px';
+  document.getElementById('sp2-ctx-bg').classList.add('sp2-active');
+  popup.classList.add('sp2-active');
+}
+function sp2CloseCtx() {
+  document.getElementById('sp2-ctx-bg').classList.remove('sp2-active');
+  document.getElementById('sp2-ctx-popup').classList.remove('sp2-active');
+}
+function sp2OpenAddShift() {
+  document.getElementById('sp2-view-addshift').style.display = 'flex';
+  document.getElementById('sp2-view-transfer').style.display = 'none';
+  document.getElementById('sp2-view-bizstruct').style.display = 'none';
+  document.getElementById('sp2-curtain-bg').classList.add('sp2-active');
+  document.getElementById('sp2-curtain').classList.add('sp2-active');
+}
+function sp2CloseCurtain() {
+  document.getElementById('sp2-curtain').classList.remove('sp2-active');
+  document.getElementById('sp2-curtain-bg').classList.remove('sp2-active');
+  var dd = document.getElementById('sp2-seg-dd');
+  if (dd) dd.classList.remove('sp2-active');
+}
+function sp2ToggleSegDD(e) {
+  e.stopPropagation();
+  document.getElementById('sp2-seg-dd').classList.toggle('sp2-active');
+}
+function sp2PickSeg(type) {
+  document.getElementById('sp2-seg-dd').classList.remove('sp2-active');
+  var labels = {regular:'Regular &#9662;', break:'Break &#9662;', transfer:'Transfer &#9662;'};
+  document.getElementById('sp2-seg-lbl').innerHTML = labels[type];
+  if (type === 'transfer') setTimeout(sp2ShowTransfer, 150);
+}
+function sp2ShowTransfer() {
+  document.getElementById('sp2-view-addshift').style.display = 'none';
+  document.getElementById('sp2-view-transfer').style.display = 'flex';
+  document.getElementById('sp2-view-bizstruct').style.display = 'none';
+}
+function sp2BackToAddShift() {
+  document.getElementById('sp2-view-addshift').style.display = 'flex';
+  document.getElementById('sp2-view-transfer').style.display = 'none';
+  document.getElementById('sp2-view-bizstruct').style.display = 'none';
+  document.getElementById('sp2-seg-lbl').innerHTML = 'Regular &#9662;';
+}
+function sp2ShowBizStruct() {
+  document.getElementById('sp2-view-transfer').style.display = 'none';
+  document.getElementById('sp2-view-bizstruct').style.display = 'flex';
+}
+function sp2BackToTransfer() {
+  document.getElementById('sp2-view-transfer').style.display = 'flex';
+  document.getElementById('sp2-view-bizstruct').style.display = 'none';
+}
+</script>
+
+<!-- ════ SP2 CONTEXT MENU ════════════════════════════════════ -->
+<div id="sp2-ctx-bg" class="sp2-ctx-bg" onclick="sp2CloseCtx()"></div>
+<div id="sp2-ctx-popup" class="sp2-ctx-popup">
+  <div class="sp2-ctx-emp-hdr">
+    <div class="sp2-ctx-emp-name" id="sp2-ctx-name">Mitchell, Sarah</div>
+    <div class="sp2-ctx-emp-asn">Assignment</div>
+    <div class="sp2-ctx-emp-role">Pharmacy / #1201 Memorial</div>
+  </div>
+  <div class="sp2-ctx-actions">
+    <div class="sp2-ctx-act" onclick="sp2CloseCtx()"><span class="sp2-ctx-act-icon">&#128197;</span><span class="sp2-ctx-act-lbl">Override<br>Availability</span></div>
+    <div class="sp2-ctx-act" onclick="sp2CloseCtx(); sp2OpenAddShift()"><span class="sp2-ctx-act-icon">&#10133;</span><span class="sp2-ctx-act-lbl">Add Shift</span></div>
+    <div class="sp2-ctx-act" onclick="sp2CloseCtx(); showToast('Add Paycode')"><span class="sp2-ctx-act-icon">&#127991;</span><span class="sp2-ctx-act-lbl">Add<br>Paycode</span></div>
+    <div class="sp2-ctx-act" onclick="sp2CloseCtx(); showToast('Add Leave Time')"><span class="sp2-ctx-act-icon">&#127958;</span><span class="sp2-ctx-act-lbl">Add Leave<br>Time</span></div>
+    <div class="sp2-ctx-act" onclick="sp2CloseCtx(); showToast('Schedule Tag')"><span class="sp2-ctx-act-icon">&#128278;</span><span class="sp2-ctx-act-lbl">Schedule<br>Tag</span></div>
+    <div class="sp2-ctx-act" onclick="sp2CloseCtx(); showToast('Insert shift template')"><span class="sp2-ctx-act-icon">&#128203;</span><span class="sp2-ctx-act-lbl">Insert shift<br>template</span></div>
+    <div class="sp2-ctx-act" onclick="sp2CloseCtx(); showToast('More actions')"><span class="sp2-ctx-act-icon">&#8943;</span><span class="sp2-ctx-act-lbl">More<br>actions</span></div>
+  </div>
+</div>
+
+<!-- ════ SP2 RIGHT CURTAIN ══════════════════════════════════ -->
+<div id="sp2-curtain-bg" class="sp2-curtain-bg" onclick="sp2CloseCurtain()"></div>
+<div id="sp2-curtain" class="sp2-curtain">
+
+  <!-- ── View 1: Add Shift ──────────────────── -->
+  <div id="sp2-view-addshift" style="display:flex;flex-direction:column;height:100%">
+    <div class="sp2-curtain-hdr">
+      <span class="sp2-curtain-close" onclick="sp2CloseCurtain()">&#x2715;</span>
+      <span class="sp2-curtain-title">Add Shift</span>
+    </div>
+    <div class="sp2-curtain-body">
+      <div class="sp2-shift-timerow">
+        <span class="sp2-shift-timeval">09:00&ndash;17:00 [08:00]</span>
+        <span style="font-size:18px;color:#bbb;cursor:pointer">&#8942;</span>
+      </div>
+      <div class="sp2-field-lbl">Employee Name</div>
+      <select class="sp2-shift-select">
+        <option>Mitchell, Sarah</option><option>Patel, James</option><option>Santos, Maria</option><option>Chen, David</option><option>Park, Lisa</option>
+      </select>
+      <div class="sp2-field-lbl">Assignment</div>
+      <div class="sp2-shift-asn">Assignment<br><small>.../Pharmacy / #1201 Memorial</small></div>
+      <div class="sp2-field-lbl" style="margin-bottom:6px">Use Template</div>
+      <div class="sp2-tl-preview">
+        <div class="sp2-tl-arr">&#9664;</div>
+        <div class="sp2-tl-wrap">
+          <div class="sp2-tl-bar"></div>
+          <span class="sp2-tl-endlbl">17:00</span>
+        </div>
+        <div class="sp2-tl-arr">&#9654;</div>
+      </div>
+      <div class="sp2-seg-row">
+        <span class="sp2-add-seg-btn">&#8853; Add Segment</span>
+        <div class="sp2-assign-checks">
+          <label class="sp2-assign-chk"><input type="checkbox" id="chk-breaks"> Assign Breaks</label>
+          <label class="sp2-assign-chk"><input type="checkbox" id="chk-travel" checked> Assign Travel Time</label>
+        </div>
+      </div>
+      <hr style="border:none;border-top:1px solid #f0f0f0;margin:4px 0 12px">
+      <div class="sp2-seg-type-row" onclick="sp2ToggleSegDD(event)">
+        <span class="sp2-seg-type-lbl" id="sp2-seg-lbl">Regular &#9662;</span>
+        <span class="sp2-seg-type-dur">[08:00]</span>
+        <span style="font-size:18px;color:#bbb;margin-left:8px">&#8942;</span>
+        <div id="sp2-seg-dd" class="sp2-seg-dd" onclick="event.stopPropagation()">
+          <div class="sp2-seg-dd-title">Segment Type</div>
+          <div class="sp2-seg-opt" onclick="sp2PickSeg('regular')"><input type="radio" name="sp2segtype" checked> Regular</div>
+          <div class="sp2-seg-opt" onclick="sp2PickSeg('break')"><input type="radio" name="sp2segtype"> Break</div>
+          <div class="sp2-seg-opt" onclick="sp2PickSeg('transfer')"><input type="radio" name="sp2segtype"> Transfer</div>
+        </div>
+      </div>
+      <div class="sp2-seg-time-row">
+        <div class="sp2-seg-time-f"><div class="sp2-field-lbl">Start Time</div><input class="sp2-seg-time-inp" type="text" value="09:00"></div>
+        <div class="sp2-seg-time-f"><div class="sp2-field-lbl">End Time</div><input class="sp2-seg-time-inp" type="text" value="17:00"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;margin-top:14px;font-size:13px;color:#555">
+        <span>Comments [0]</span><span style="color:#1565c0;cursor:pointer">Add comment</span>
+      </div>
+      <div class="sp2-repeat-row">
+        <span>Repeat this Shift For</span>
+        <input class="sp2-repeat-inp" type="number" value="1">
+        <span>Days</span>
+      </div>
+    </div>
+    <div class="sp2-curtain-footer">
+      <button class="sp2-c-cancel" onclick="sp2CloseCurtain()">Cancel</button>
+      <button class="sp2-c-apply" onclick="showToast('Shift added successfully.'); sp2CloseCurtain()">Apply</button>
+    </div>
+  </div>
+
+  <!-- ── View 2: Transfer ───────────────────── -->
+  <div id="sp2-view-transfer" style="display:none;flex-direction:column;height:100%">
+    <div class="sp2-curtain-hdr">
+      <span class="sp2-curtain-close" onclick="sp2CloseCurtain()">&#x2715;</span>
+      <span class="sp2-curtain-title">Transfer</span>
+    </div>
+    <div class="sp2-curtain-body">
+      <div class="sp2-xfr-emp">Mitchell, Sarah</div>
+      <div class="sp2-xfr-row"><span class="sp2-xfr-lbl">Assignment</span><span class="sp2-xfr-val">Assignment</span></div>
+      <div class="sp2-xfr-row"><span class="sp2-xfr-lbl">Primary location</span><span class="sp2-xfr-val">Pharmacy / #1201 Memorial</span></div>
+      <div class="sp2-xfr-row"><span class="sp2-xfr-lbl">Work rule</span><span class="sp2-xfr-val">None &nbsp;<span style="color:#888;cursor:pointer">&#9432;</span></span></div>
+      <div class="sp2-xfr-row"><span class="sp2-xfr-lbl">Cost center</span><span class="sp2-xfr-val">40110</span></div>
+      <div class="sp2-xfr-row"><span class="sp2-xfr-lbl">Labor categories</span><span class="sp2-xfr-val">&#x2026;</span></div>
+      <div style="margin-top:16px">
+        <div class="sp2-xfr-add" onclick="sp2ShowBizStruct()"><span class="sp2-xfr-add-icon">&#8853;</span><span>Add business structure</span></div>
+        <div class="sp2-xfr-add"><span class="sp2-xfr-add-icon">&#8853;</span><span>Add work rule &#9662;</span></div>
+        <div class="sp2-xfr-add"><span class="sp2-xfr-add-icon">&#8853;</span><span>Add cost center &#9662;</span></div>
+        <div class="sp2-xfr-add"><span class="sp2-xfr-add-icon">&#8853;</span><span>Add labor category</span></div>
+      </div>
+    </div>
+    <div class="sp2-curtain-footer">
+      <button class="sp2-c-cancel" onclick="sp2BackToAddShift()">Cancel</button>
+      <button class="sp2-c-apply" onclick="showToast('Transfer applied.'); sp2CloseCurtain()">Apply</button>
+    </div>
+  </div>
+
+  <!-- ── View 3: Business Structure ──────────────── -->
+  <div id="sp2-view-bizstruct" style="display:none;flex-direction:column;height:100%">
+    <div class="sp2-curtain-hdr">
+      <span class="sp2-curtain-close" onclick="sp2CloseCurtain()">&#x2715;</span>
+      <span class="sp2-curtain-title">Transfer</span>
+      <span class="sp2-curtain-sub">&#x25B8; Business structure</span>
+    </div>
+    <div class="sp2-curtain-body">
+      <div class="sp2-biz-cur">
+        <div class="sp2-biz-cur-job">Pharmacist</div>
+        <div class="sp2-biz-cur-dept">Pharmacy / #1201 Memorial</div>
+      </div>
+      <div class="sp2-tt-loc">
+        <div class="sp2-tt-loc-title">&#x1F5FA; Travel Time Location</div>
+        <div class="sp2-tt-loc-sub">Stores within 50 km radius &#x2014; pre-computed travel matrix</div>
+        <select class="sp2-tt-loc-sel">
+          <option value="">&#x2014; Select location &#x2014;</option>
+          <option value="1201">&#x1F3E0; #1201 &#x2014; Memorial (0 km &middot; Home store)</option>
+          <option value="1202">#1202 &#x2014; Westfield (14 km &middot; 18 min)</option>
+          <option value="1601">#1601 &#x2014; Galleria (18 km &middot; 22 min)</option>
+          <option value="1910">#1910 &#x2014; Pasadena (29 km &middot; 35 min)</option>
+          <option value="1405">#1405 &#x2014; Katy Freeway (32 km &middot; 38 min)</option>
+          <option value="2102">#2102 &#x2014; Friendswood (37 km &middot; 44 min)</option>
+          <option value="1955">#1955 &#x2014; Cypress (38 km &middot; 46 min)</option>
+          <option value="1703">#1703 &#x2014; Pearland (42 km &middot; 50 min)</option>
+          <option value="2015">#2015 &#x2014; Baytown (48 km &middot; 58 min)</option>
+        </select>
+      </div>
+      <div class="sp2-biz-search"><input type="text" placeholder="All locations"><span class="sp2-biz-search-ic">&#x1F50D;</span></div>
+      <div class="sp2-biz-search">
+        <input type="text" value="Pharmacist">
+        <span style="cursor:pointer;color:#888">&#x2715;</span>
+        <span class="sp2-biz-search-ic">&#x1F50D;</span>
+      </div>
+      <div class="sp2-biz-res-hdr">Jobs with: &ldquo;Pharmacist&rdquo; &nbsp;[4]</div>
+      <div class="sp2-biz-res-row"><input type="radio" name="sp2bizjob"><div class="sp2-biz-res-info"><div class="sp2-biz-res-title">Pharmacist</div><div class="sp2-biz-res-dept">Pharmacy / #1201 Memorial</div></div><span style="color:#888;cursor:pointer">&#9432;</span></div>
+      <div class="sp2-biz-res-row"><input type="radio" name="sp2bizjob"><div class="sp2-biz-res-info"><div class="sp2-biz-res-title">Pharmacist</div><div class="sp2-biz-res-dept">Pharmacy / #1202 Westfield</div></div><span style="color:#888;cursor:pointer">&#9432;</span></div>
+      <div class="sp2-biz-res-row"><input type="radio" name="sp2bizjob"><div class="sp2-biz-res-info"><div class="sp2-biz-res-title">Float Pharmacist</div><div class="sp2-biz-res-dept">Pharmacy / #1405 Katy Freeway</div></div><span style="color:#888;cursor:pointer">&#9432;</span></div>
+      <div class="sp2-biz-res-row"><input type="radio" name="sp2bizjob"><div class="sp2-biz-res-info"><div class="sp2-biz-res-title">Pharmacist</div><div class="sp2-biz-res-dept">Pharmacy / #1601 Galleria</div></div><span style="color:#888;cursor:pointer">&#9432;</span></div>
+    </div>
+    <div class="sp2-curtain-footer" style="justify-content:space-between">
+      <button class="sp2-c-cancel" onclick="sp2BackToTransfer()">Back</button>
+      <button class="sp2-c-apply" onclick="sp2BackToTransfer(); showToast('Business structure applied.')">Ok</button>
+    </div>
+  </div>
+
+</div><!-- /sp2-curtain -->
+</body>
+</html>
