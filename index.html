@@ -1778,7 +1778,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
     <div class="sp2-tool2"><div class="sp2-tool2-icon">&#x1F441;</div><div class="sp2-tool2-lbl">Show / Hide</div></div>
     <div class="sp2-tool2"><div class="sp2-tool2-icon">&#x22A6;</div><div class="sp2-tool2-lbl">Table View</div></div>
     <div class="sp2-tool2"><div class="sp2-tool2-icon">&#x26F6;</div><div class="sp2-tool2-lbl">Zoom</div></div>
-    <div class="sp2-tool2"><div class="sp2-tool2-icon">&#x1F527;</div><div class="sp2-tool2-lbl">Tools</div></div>
+    <div class="sp2-tool2" onclick="ttMultiEditOpen()"><div class="sp2-tool2-icon">&#x1F527;</div><div class="sp2-tool2-lbl">Tools</div></div>
     <div class="sp2-tool-sep2"></div>
     <div class="sp2-tool2 sp2-tool2-dis"><div class="sp2-tool2-icon">&#x25B6;</div><div class="sp2-tool2-lbl">Generate Schedule</div></div>
     <div class="sp2-toolbar-r">
@@ -1892,6 +1892,47 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
       <button class="btn-apply-all" onclick="addSelectedStores()">Add Selected</button>
       <button class="btn-cancel-modal" onclick="closeAddStoreModal()">Cancel</button>
     </div>
+  </div>
+</div>
+
+<!-- ════ MULTI-EDIT RIGHT CURTAIN (matches product) ════════════ -->
+<div id="tt-multiedit-bg" class="sp2-curtain-bg" onclick="ttMultiEditClose()"></div>
+<div id="tt-multiedit" class="sp2-curtain" style="width:360px;">
+  <div class="sp2-curtain-hdr">
+    <span class="sp2-curtain-title" style="flex:1;">Multi-Edit</span>
+    <span class="sp2-curtain-close" onclick="ttMultiEditClose()">&#x2715;</span>
+  </div>
+  <div class="sp2-curtain-body">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+      <span style="font-size:13px;font-weight:700;color:#222;">Selected Shifts <span style="color:#1565c0;">[8]</span></span>
+      <span style="font-size:12px;color:#1565c0;cursor:pointer;">&#x270E; Edit</span>
+    </div>
+    <div style="font-size:12px;color:#777;margin-bottom:16px;">Select one or more actions for the selected shifts.</div>
+
+    <div style="font-size:13px;font-weight:700;color:#222;margin-bottom:8px;">Actions to Perform</div>
+    <div class="sp2-field-lbl" style="color:#333;">Action <span style="color:#d32f2f;">*</span></div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <select id="tt-me-action" class="sp2-shift-select" style="margin-bottom:0;flex:1;">
+        <option value="">Select Action</option>
+        <option>Modify Start Time</option>
+        <option>Modify End Time</option>
+        <option>Move Shift</option>
+        <option>Delete Shift</option>
+        <option>Change Shift Label</option>
+        <option>Add Comments / Notes</option>
+        <option>Insert Transfer</option>
+        <option>Assign Breaks</option>
+        <option>Assign Travel Time</option>
+      </select>
+      <span title="Remove action" style="color:#888;font-size:20px;cursor:pointer;">&#x2296;</span>
+    </div>
+    <div style="font-size:11px;color:#999;margin-top:10px;">
+      Assign Travel Time applies precomputed travel segments to eligible employees only, and only to shifts without an existing Travel Time segment. Non-eligible employees are ignored.
+    </div>
+  </div>
+  <div class="sp2-curtain-footer">
+    <button class="sp2-c-cancel" onclick="ttMultiEditClose()">Cancel</button>
+    <button class="sp2-c-apply" onclick="ttMultiEditApply()">Review</button>
   </div>
 </div>
 
@@ -2420,6 +2461,36 @@ function piToggleTravelTime() {
   var open = row.classList.toggle('pi-open');
   body.style.display = open ? '' : 'none';
 }
+/* ── Add Shift: Assign Travel Time toggle ── */
+function ttAddShiftToggle() {
+  var on = document.getElementById('chk-travel').checked;
+  var preview = document.getElementById('sp2-tt-preview');
+  if (preview) preview.style.display = on ? '' : 'none';
+  if (on) {
+    showToast('Travel Time will be assigned to eligible employees on Apply.');
+  }
+}
+
+/* ── Multi-Edit curtain ── */
+function ttMultiEditOpen() {
+  document.getElementById('tt-multiedit-bg').classList.add('sp2-active');
+  document.getElementById('tt-multiedit').classList.add('sp2-active');
+}
+function ttMultiEditClose() {
+  document.getElementById('tt-multiedit-bg').classList.remove('sp2-active');
+  document.getElementById('tt-multiedit').classList.remove('sp2-active');
+}
+function ttMultiEditApply() {
+  var action = document.getElementById('tt-me-action').value;
+  if (!action) { showToast('Please select an action.'); return; }
+  if (action === 'Assign Travel Time') {
+    showToast('Travel Time was assigned to eligible employees in the selected schedule scope.');
+  } else {
+    showToast(action + ' applied to selected shifts.');
+  }
+  ttMultiEditClose();
+}
+
 function piEligToggle() {
   var on = document.getElementById('pi-elig-toggle').checked;
   var lbl = document.getElementById('pi-elig-lbl');
@@ -2498,7 +2569,18 @@ function piEligToggle() {
         <span class="sp2-add-seg-btn">&#8853; Add Segment</span>
         <div class="sp2-assign-checks">
           <label class="sp2-assign-chk"><input type="checkbox" id="chk-breaks"> Assign Breaks</label>
-          <label class="sp2-assign-chk"><input type="checkbox" id="chk-travel" checked> Assign Travel Time</label>
+          <label class="sp2-assign-chk"><input type="checkbox" id="chk-travel" onchange="ttAddShiftToggle()"> Assign Travel Time</label>
+        </div>
+      </div>
+      <div style="font-size:10.5px;color:#999;margin:-6px 0 6px;">Enabled when at least one selected employee is Travel Time eligible. Segment uses the configured Travel Time Job label.</div>
+
+      <!-- Travel Time preview (single eligible employee, when checked) -->
+      <div id="sp2-tt-preview" style="display:none;background:#fff7ed;border:1px solid #fed7aa;border-radius:6px;padding:8px 10px;margin-bottom:12px;">
+        <div style="font-size:11px;font-weight:700;color:#9a3412;margin-bottom:6px;">Travel Time (read-only) &mdash; #1202 Westfield</div>
+        <div style="display:flex;align-items:center;gap:4px;font-size:10px;">
+          <span style="background:#ef6c00;color:#fff;font-weight:700;padding:3px 8px;border-radius:3px;">&#x25B6; Inbound 28m</span>
+          <span style="background:#5c35a5;color:#fff;font-weight:700;padding:3px 14px;border-radius:3px;flex:1;text-align:center;">Work 09:00&ndash;17:00</span>
+          <span style="background:#ef6c00;color:#fff;font-weight:700;padding:3px 8px;border-radius:3px;">28m Outbound &#x25C0;</span>
         </div>
       </div>
       <hr style="border:none;border-top:1px solid #f0f0f0;margin:4px 0 12px">
