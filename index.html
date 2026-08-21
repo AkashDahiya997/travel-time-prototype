@@ -503,8 +503,8 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 .sp2-blk-tr2{background:#ef6c00;color:#fff;z-index:4;font-size:8px}
 .sp2-blk-tr-viol{background:#b71c1c;color:#fff;z-index:4;font-size:8px}
 .sp2-blk-ph2{background:#5c35a5;color:#fff;z-index:2}
-.sp2-blk-te2{background:#1565c0;color:#fff;z-index:2}
-.sp2-blk-ce2{background:#00796b;color:#fff;z-index:2}
+.sp2-blk-te2{background:#5c35a5;color:#fff;z-index:2}
+.sp2-blk-ce2{background:#5c35a5;color:#fff;z-index:2}
 .sp2-blk-br-ph{background:#9575cd;color:#fff;z-index:5}
 .sp2-blk-br-te{background:#42a5f5;color:#fff;z-index:5}
 .sp2-blk-br-ce{background:#4db6ac;color:#fff;z-index:5}
@@ -623,6 +623,24 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 .pi-toolbar{display:flex;align-items:center;gap:22px;padding:10px 24px;border-bottom:1px solid #e8e8e8;background:#fafafa;}
 .pi-tool{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:#555;cursor:pointer;}
 .pi-tool-icon{font-size:17px;color:#00796b;}
+
+/* ── Multi-select checkbox dropdown ─────────────────────── */
+.tt-ms-wrap { position: relative; display: inline-block; }
+.tt-ms-btn { border: 1px solid #bbb; border-radius: 3px; padding: 5px 10px; font-size: 13px; color: #333; background: #fff; cursor: pointer; min-width: 300px; text-align: left; }
+.tt-ms-dropdown { position: absolute; top: 100%; left: 0; z-index: 50; background: #fff; border: 1px solid #bbb; border-radius: 3px; min-width: 300px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); padding: 4px 0; }
+.tt-ms-opt { display: flex; align-items: center; gap: 8px; padding: 7px 12px; font-size: 13px; color: #333; cursor: pointer; }
+.tt-ms-opt:hover { background: #f0faf0; }
+.tt-ms-opt input { cursor: pointer; }
+
+/* ── Toggle button (Time/Distance) ─────────────────────── */
+.tt-toggle-btn { padding: 4px 14px; font-size: 12.5px; cursor: pointer; color: #555; background: #f5f5f5; border: 1px solid #ddd; }
+.tt-toggle-btn.active { background: #1565c0; color: #fff; font-weight: 600; border-color: #1565c0; }
+/* Compact Schedule Planner rows for 1440x900 demo */
+.sp2-emp-row { min-height: 0; height: 54px; }
+.sp2-blk2 { height: 20px; top: 17px; }
+.sp2-emp-name-col { height: 54px; padding: 0 8px; }
+.sp2-emp-txt { justify-content: center; }
+.sp2-today-vline { top: 0; bottom: 0; height: 100%; }
 </style>
 </head>
 <body>
@@ -696,7 +714,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 
     <!-- Prototype quick nav -->
     <div class="nd-section" style="margin-top:8px;">Prototype Screens</div>
-    <div class="nd-item" onclick="closeNavDrawer(); goTo('travel-time-setup')" style="font-size:12px;">&#8594; Travel Time Setup</div>
+    <div class="nd-item" onclick="closeNavDrawer(); goTo('travel-time-setup')" style="font-size:12px;">&#8594; Travel Time</div>
     <div class="nd-item" onclick="closeNavDrawer(); goTo('employee-rule-sets')" style="font-size:12px;">&#8594; Employee Rule Sets</div>
     <div class="nd-item" onclick="closeNavDrawer(); goTo('travel-rule-form')" style="font-size:12px;">&#8594; Travel Time Rule Form</div>
     <div class="nd-item" onclick="closeNavDrawer(); goTo('schedule-planner')" style="font-size:12px;">&#8594; Schedule Planner</div>
@@ -875,7 +893,6 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
               <th style="text-align:left;min-width:150px;">Rule Name <span style="color:#d32f2f;">*</span></th>
               <th>Rule Type</th>
               <th>Metric <span style="color:#d32f2f;">*</span></th>
-              <th>Min</th>
               <th>Max</th>
               <th>Applicability</th>
               <th>Severity <span style="color:#d32f2f;">*</span></th>
@@ -885,14 +902,16 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
           <tbody id="tt-rule-tbody">
             <!-- existing saved rule -->
             <tr>
-              <td>Pharmacy Travel Limit</td>
+              <td>Travel Time Warning</td>
               <td class="center">Per Shift</td>
               <td class="center">Time</td>
-              <td class="center">0 min</td>
-              <td class="center">60 min</td>
+              <td class="center">45 min</td>
               <td class="center">All Eligible Employees</td>
-              <td class="center"><span class="status-ok">No Save</span></td>
-              <td class="center"><span style="color:#c62828;cursor:pointer;" title="Remove" onclick="ttRuleRemove(this)">&#x2715;</span></td>
+              <td class="center"><span class="status-ok">Warning</span></td>
+              <td class="center">
+                <span style="color:#1565c0;cursor:pointer;margin-right:6px;" title="Edit" onclick="ttRuleEditRow(this)">&#x270E;</span>
+                <span style="color:#c62828;cursor:pointer;" title="Remove" onclick="ttRuleRemove(this)">&#x2715;</span>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -951,7 +970,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
         <div>
           <div class="sch-sub-link">Comments</div>
           <div class="sch-sub-link">Delegate Profiles</div>
-          <div class="sch-new-item" onclick="goTo('travel-time-setup')">Travel Time Setup <span class="new-badge">NEW</span></div>
+          <div class="sch-new-item" onclick="goTo('travel-time-setup')">Travel Time <span class="new-badge">NEW</span></div>
           <div class="sch-sub-link">Hyperfinds</div>
           <div class="sch-sub-link">Hyperfind Profiles</div>
           <div class="sch-sub-link">Worker Types</div>
@@ -1008,20 +1027,20 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
   <div class="ukg-header">
     <span class="hamburger" onclick="toggleNavDrawer()">&#9776;</span>
     <span class="ukg-badge">UKG</span>
-    <span class="ukg-title">Travel Time Setup</span>
+    <span class="ukg-title">Travel Time</span>
     <div class="ukg-help">?</div>
   </div>
 
   <div class="breadcrumb">
     <a onclick="goTo('setup')">Setup</a> &rsaquo;
     <a onclick="goTo('setup')">Common Setup</a> &rsaquo;
-    <span>Travel Time Setup</span>
+    <span>Travel Time</span>
   </div>
 
   <div class="page-body">
     <div style="display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:4px;">
       <div>
-        <div class="form-title">Travel Time Setup</div>
+        <div class="form-title">Travel Time</div>
         <div style="font-size:12.5px; color:#777; margin-bottom:4px; max-width:680px;">
           Configure tenant-level settings that control how travel time is computed across the organization.
         </div>
@@ -1044,14 +1063,15 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
       <div class="config-fields" style="max-width:720px;">
         <span class="field-label req">Location Type</span>
         <div>
-          <select id="tt-loc-type" class="scope-dropdown" multiple size="5" style="min-width:300px;" onchange="ttLocTypeChanged()">
-            <option value="store" selected>Store</option>
-            <option value="department">Department</option>
-            <option value="region">Region</option>
-            <option value="district">District</option>
-            <option value="facility">Facility</option>
-          </select>
-          <div class="scope-hint">Hold Ctrl / Cmd to select multiple location types.</div>
+          <div class="tt-ms-wrap" id="tt-loc-type-wrap">
+            <button type="button" class="tt-ms-btn" onclick="ttMsToggle()" id="tt-ms-btn">Retail Store Operations &#x25BE;</button>
+            <div class="tt-ms-dropdown" id="tt-ms-dropdown" style="display:none">
+              <label class="tt-ms-opt"><input type="checkbox" value="Corporate Headquarters" onchange="ttMsChange()"> Corporate Headquarters</label>
+              <label class="tt-ms-opt"><input type="checkbox" value="Regional Operating Divisions" onchange="ttMsChange()"> Regional Operating Divisions</label>
+              <label class="tt-ms-opt"><input type="checkbox" value="District Management" onchange="ttMsChange()"> District Management</label>
+              <label class="tt-ms-opt"><input type="checkbox" value="Retail Store Operations" onchange="ttMsChange()" checked> Retail Store Operations</label>
+            </div>
+          </div>
 
           <button class="btn-outline" style="margin-top:10px;" onclick="ttValidateLocation()">&#x2713; Validate Locations</button>
         </div>
@@ -1067,11 +1087,11 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
       <div id="tt-loc-results" style="display:none; max-width:720px; margin-top:12px;">
         <div style="font-size:12.5px; font-weight:700; color:#2e7d32; margin-bottom:8px;">&#x2705; Validation completed.</div>
         <div style="display:grid; grid-template-columns:repeat(5,1fr); gap:8px;">
-          <div style="background:#e8f5e9; border-radius:6px; padding:10px 12px;"><div style="font-size:18px; font-weight:700; color:#2e7d32;">428</div><div style="font-size:11px; color:#555;">Stores validated</div></div>
-          <div style="background:#e8f4fd; border-radius:6px; padding:10px 12px;"><div style="font-size:18px; font-weight:700; color:#1565c0;">390</div><div style="font-size:11px; color:#555;">With address &amp; coordinates</div></div>
-          <div style="background:#fff3e0; border-radius:6px; padding:10px 12px; cursor:pointer;" onclick="ttOpenMissingStoresCurtain()"><div style="font-size:18px; font-weight:700; color:#e65100; text-decoration:underline;">10</div><div style="font-size:11px; color:#555;">Missing address</div></div>
-          <div style="background:#fff3e0; border-radius:6px; padding:10px 12px; cursor:pointer;" onclick="ttOpenMissingStoresCurtain()"><div style="font-size:18px; font-weight:700; color:#e65100; text-decoration:underline;">17</div><div style="font-size:11px; color:#555;">Missing coordinates</div></div>
-          <div style="background:#ffebee; border-radius:6px; padding:10px 12px; cursor:pointer;" onclick="ttOpenMissingStoresCurtain()"><div style="font-size:18px; font-weight:700; color:#c62828; text-decoration:underline;">11</div><div style="font-size:11px; color:#555;">Missing address &amp; coordinates</div></div>
+          <div style="background:#e8f5e9; border-radius:6px; padding:10px 12px;"><div style="font-size:18px; font-weight:700; color:#2e7d32;">17</div><div style="font-size:11px; color:#555;">Total Stores</div></div>
+          <div style="background:#e8f4fd; border-radius:6px; padding:10px 12px;"><div style="font-size:18px; font-weight:700; color:#1565c0;">7</div><div style="font-size:11px; color:#555;">With address &amp; coordinates</div></div>
+          <div style="background:#fff3e0; border-radius:6px; padding:10px 12px; cursor:pointer;" onclick="ttOpenMissingStoresCurtain()"><div style="font-size:18px; font-weight:700; color:#e65100; text-decoration:underline;">10</div><div style="font-size:11px; color:#555;">Missing Address</div></div>
+          <div style="background:#fff3e0; border-radius:6px; padding:10px 12px; cursor:pointer;" onclick="ttOpenMissingStoresCurtain()"><div style="font-size:18px; font-weight:700; color:#e65100; text-decoration:underline;">17</div><div style="font-size:11px; color:#555;">Missing Coordinates</div></div>
+          <div style="background:#ffebee; border-radius:6px; padding:10px 12px; cursor:pointer;" onclick="ttOpenMissingStoresCurtain()"><div style="font-size:18px; font-weight:700; color:#c62828; text-decoration:underline;">10</div><div style="font-size:11px; color:#555;">Missing Address and Coordinate</div></div>
         </div>
       </div>
     </div>
@@ -1085,13 +1105,14 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
       </div>
       <div class="config-fields" style="max-width:720px;">
         <span class="field-label req">Travel Time Job</span>
-        <select id="tt-job" class="field-input" style="width:260px;">
-          <option value="travel" selected>Travel Time</option>
-          <option value="pharmacist">Pharmacist</option>
-          <option value="tech">Pharmacy Technician</option>
-          <option value="float">Floating Pharmacist</option>
-          <option value="oncall">On Call Pharmacist</option>
-          <option value="">&mdash; None selected &mdash;</option>
+        <select id="tt-job" class="field-input" style="width:300px;">
+          <option value="In & out time travel" selected>In &amp; out time travel</option>
+          <option value="Inter-shift travel">Inter-shift travel</option>
+          <option value="Pharmacist">Pharmacist</option>
+          <option value="Pharmacy Technician">Pharmacy Technician</option>
+          <option value="Customer Service Representatives">Customer Service Representatives</option>
+          <option value="Pickup Specialists">Pickup Specialists</option>
+          <option value="Bakery Clerks">Bakery Clerks</option>
         </select>
       </div>
     </div>
@@ -1117,11 +1138,11 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
       <div id="tt-emp-results" style="display:none; max-width:720px; margin-top:12px;">
         <div style="font-size:12.5px; font-weight:700; color:#2e7d32; margin-bottom:8px;">&#x2705; Validation completed.</div>
         <div style="display:grid; grid-template-columns:repeat(5,1fr); gap:8px;">
-          <div style="background:#e8f5e9; border-radius:6px; padding:10px 12px; cursor:pointer;" onclick="ttOpenEmployeeCurtain()"><div style="font-size:18px; font-weight:700; color:#2e7d32; text-decoration:underline;">1,248</div><div style="font-size:11px; color:#555;">Total eligible</div></div>
-          <div style="background:#e8f4fd; border-radius:6px; padding:10px 12px;"><div style="font-size:18px; font-weight:700; color:#1565c0;">1,183</div><div style="font-size:11px; color:#555;">Having home location</div></div>
-          <div style="background:#fff3e0; border-radius:6px; padding:10px 12px;"><div style="font-size:18px; font-weight:700; color:#e65100;">65</div><div style="font-size:11px; color:#555;">Missing home address</div></div>
-          <div style="background:#e8f4fd; border-radius:6px; padding:10px 12px;"><div style="font-size:18px; font-weight:700; color:#1565c0;">1,170</div><div style="font-size:11px; color:#555;">Having coordinates</div></div>
-          <div style="background:#fff3e0; border-radius:6px; padding:10px 12px;"><div style="font-size:18px; font-weight:700; color:#e65100;">78</div><div style="font-size:11px; color:#555;">Missing coordinates</div></div>
+          <div style="background:#e8f5e9; border-radius:6px; padding:10px 12px; cursor:pointer;" onclick="ttOpenEmployeeCurtain()"><div style="font-size:18px; font-weight:700; color:#2e7d32; text-decoration:underline;">1,567</div><div style="font-size:11px; color:#555;">Total Eligible Employee Count</div></div>
+          <div style="background:#e8f4fd; border-radius:6px; padding:10px 12px;"><div style="font-size:18px; font-weight:700; color:#1565c0;">1,404</div><div style="font-size:11px; color:#555;">Having Home Address</div></div>
+          <div style="background:#fff3e0; border-radius:6px; padding:10px 12px;"><div style="font-size:18px; font-weight:700; color:#e65100;">163</div><div style="font-size:11px; color:#555;">Missing Home Address</div></div>
+          <div style="background:#e8f4fd; border-radius:6px; padding:10px 12px;"><div style="font-size:18px; font-weight:700; color:#1565c0;">1,304</div><div style="font-size:11px; color:#555;">Having Coordinates</div></div>
+          <div style="background:#fff3e0; border-radius:6px; padding:10px 12px;"><div style="font-size:18px; font-weight:700; color:#e65100;">263</div><div style="font-size:11px; color:#555;">Missing Coordinates</div></div>
         </div>
         <div class="grey-note" style="margin-top:8px;">To extract the list of employees missing home address or coordinates, use Data Views Library to create the relevant reports.</div>
       </div>
@@ -1198,22 +1219,177 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
         <div class="tt-emp-row selected" onclick="selectEmployee(this)">
           <div class="tt-emp-name">Mitchell, Sarah</div>
           <div class="tt-emp-job">E-10421</div>
+          <span class="tt-emp-badge badge-eligible">Eligible</span>
         </div>
         <div class="tt-emp-row" onclick="selectEmployee(this)">
           <div class="tt-emp-name">Patel, James</div>
           <div class="tt-emp-job">20327</div>
+          <span class="tt-emp-badge badge-ineligible">Ineligible</span>
         </div>
         <div class="tt-emp-row" onclick="selectEmployee(this)">
           <div class="tt-emp-name">Santos, Maria</div>
           <div class="tt-emp-job">20337</div>
+          <span class="tt-emp-badge badge-eligible">Eligible</span>
         </div>
         <div class="tt-emp-row" onclick="selectEmployee(this)">
           <div class="tt-emp-name">Chen, David</div>
           <div class="tt-emp-job">20328</div>
+          <span class="tt-emp-badge badge-eligible">Eligible</span>
         </div>
         <div class="tt-emp-row" onclick="selectEmployee(this)">
           <div class="tt-emp-name">Park, Lisa</div>
           <div class="tt-emp-job">40035</div>
+          <span class="tt-emp-badge badge-eligible">Eligible</span>
+        </div>
+        <div class="tt-emp-row" onclick="selectEmployee(this)">
+          <div class="tt-emp-name">Thompson, Robert</div>
+          <div class="tt-emp-job">E-10430</div>
+          <span class="tt-emp-badge badge-eligible">Eligible</span>
+        </div>
+        <div class="tt-emp-row" onclick="selectEmployee(this)">
+          <div class="tt-emp-name">Williams, Jennifer</div>
+          <div class="tt-emp-job">E-10445</div>
+          <span class="tt-emp-badge badge-eligible">Eligible</span>
+        </div>
+        <div class="tt-emp-row" onclick="selectEmployee(this)">
+          <div class="tt-emp-name">Brown, Michael</div>
+          <div class="tt-emp-job">E-10452</div>
+          <span class="tt-emp-badge badge-ineligible">Ineligible</span>
+        </div>
+        <div class="tt-emp-row" onclick="selectEmployee(this)">
+          <div class="tt-emp-name">Davis, Emily</div>
+          <div class="tt-emp-job">E-10461</div>
+          <span class="tt-emp-badge badge-eligible">Eligible</span>
+        </div>
+        <div class="tt-emp-row" onclick="selectEmployee(this)">
+          <div class="tt-emp-name">Wilson, Christopher</div>
+          <div class="tt-emp-job">E-10478</div>
+          <span class="tt-emp-badge badge-eligible">Eligible</span>
+        </div>
+        <div class="tt-emp-row" onclick="selectEmployee(this)">
+          <div class="tt-emp-name">Moore, Amanda</div>
+          <div class="tt-emp-job">E-10483</div>
+          <span class="tt-emp-badge badge-eligible">Eligible</span>
+        </div>
+        <div class="tt-emp-row" onclick="selectEmployee(this)">
+          <div class="tt-emp-name">Taylor, Daniel</div>
+          <div class="tt-emp-job">E-10495</div>
+          <span class="tt-emp-badge badge-ineligible">Ineligible</span>
+        </div>
+        <div class="tt-emp-row" onclick="selectEmployee(this)">
+          <div class="tt-emp-name">Anderson, Jessica</div>
+          <div class="tt-emp-job">E-10502</div>
+          <span class="tt-emp-badge badge-eligible">Eligible</span>
+        </div>
+        <div class="tt-emp-row" onclick="selectEmployee(this)">
+          <div class="tt-emp-name">Jackson, Kevin</div>
+          <div class="tt-emp-job">E-10517</div>
+          <span class="tt-emp-badge badge-eligible">Eligible</span>
+        </div>
+        <div class="tt-emp-row" onclick="selectEmployee(this)">
+          <div class="tt-emp-name">Harris, Michelle</div>
+          <div class="tt-emp-job">E-10524</div>
+          <span class="tt-emp-badge badge-eligible">Eligible</span>
+        </div>
+        <div class="tt-emp-row" onclick="selectEmployee(this)">
+          <div class="tt-emp-name">Martin, Brian</div>
+          <div class="tt-emp-job">E-10536</div>
+          <span class="tt-emp-badge badge-ineligible">Ineligible</span>
+        </div>
+        <div class="tt-emp-row" onclick="selectEmployee(this)">
+          <div class="tt-emp-name">Garcia, Laura</div>
+          <div class="tt-emp-job">E-10549</div>
+          <span class="tt-emp-badge badge-eligible">Eligible</span>
+        </div>
+        <div class="tt-emp-row" onclick="selectEmployee(this)">
+          <div class="tt-emp-name">Martinez, Anthony</div>
+          <div class="tt-emp-job">E-10558</div>
+          <span class="tt-emp-badge badge-eligible">Eligible</span>
+        </div>
+        <div class="tt-emp-row" onclick="selectEmployee(this)">
+          <div class="tt-emp-name">Robinson, Stephanie</div>
+          <div class="tt-emp-job">E-10562</div>
+          <span class="tt-emp-badge badge-eligible">Eligible</span>
+        </div>
+        <div class="tt-emp-row" onclick="selectEmployee(this)">
+          <div class="tt-emp-name">Clark, Matthew</div>
+          <div class="tt-emp-job">E-10575</div>
+          <span class="tt-emp-badge badge-ineligible">Ineligible</span>
+        </div>
+        <div class="tt-emp-row" onclick="selectEmployee(this)">
+          <div class="tt-emp-name">Rodriguez, Ashley</div>
+          <div class="tt-emp-job">E-10581</div>
+          <span class="tt-emp-badge badge-eligible">Eligible</span>
+        </div>
+        <div class="tt-emp-row" onclick="selectEmployee(this)">
+          <div class="tt-emp-name">Lewis, Joshua</div>
+          <div class="tt-emp-job">E-10594</div>
+          <span class="tt-emp-badge badge-eligible">Eligible</span>
+        </div>
+        <div class="tt-emp-row" onclick="selectEmployee(this)">
+          <div class="tt-emp-name">Lee, Megan</div>
+          <div class="tt-emp-job">E-10607</div>
+          <span class="tt-emp-badge badge-eligible">Eligible</span>
+        </div>
+        <div class="tt-emp-row" onclick="selectEmployee(this)">
+          <div class="tt-emp-name">Walker, Ryan</div>
+          <div class="tt-emp-job">E-10618</div>
+          <span class="tt-emp-badge badge-ineligible">Ineligible</span>
+        </div>
+        <div class="tt-emp-row" onclick="selectEmployee(this)">
+          <div class="tt-emp-name">Hall, Brittany</div>
+          <div class="tt-emp-job">E-10625</div>
+          <span class="tt-emp-badge badge-eligible">Eligible</span>
+        </div>
+        <div class="tt-emp-row" onclick="selectEmployee(this)">
+          <div class="tt-emp-name">Allen, Nathan</div>
+          <div class="tt-emp-job">E-10634</div>
+          <span class="tt-emp-badge badge-eligible">Eligible</span>
+        </div>
+        <div class="tt-emp-row" onclick="selectEmployee(this)">
+          <div class="tt-emp-name">Young, Kayla</div>
+          <div class="tt-emp-job">E-10647</div>
+          <span class="tt-emp-badge badge-eligible">Eligible</span>
+        </div>
+        <div class="tt-emp-row" onclick="selectEmployee(this)">
+          <div class="tt-emp-name">Hernandez, Tyler</div>
+          <div class="tt-emp-job">E-10658</div>
+          <span class="tt-emp-badge badge-ineligible">Ineligible</span>
+        </div>
+        <div class="tt-emp-row" onclick="selectEmployee(this)">
+          <div class="tt-emp-name">King, Rachel</div>
+          <div class="tt-emp-job">E-10665</div>
+          <span class="tt-emp-badge badge-eligible">Eligible</span>
+        </div>
+        <div class="tt-emp-row" onclick="selectEmployee(this)">
+          <div class="tt-emp-name">Wright, Brandon</div>
+          <div class="tt-emp-job">E-10672</div>
+          <span class="tt-emp-badge badge-eligible">Eligible</span>
+        </div>
+        <div class="tt-emp-row" onclick="selectEmployee(this)">
+          <div class="tt-emp-name">Lopez, Vanessa</div>
+          <div class="tt-emp-job">E-10685</div>
+          <span class="tt-emp-badge badge-eligible">Eligible</span>
+        </div>
+        <div class="tt-emp-row" onclick="selectEmployee(this)">
+          <div class="tt-emp-name">Hill, Marcus</div>
+          <div class="tt-emp-job">E-10692</div>
+          <span class="tt-emp-badge badge-ineligible">Ineligible</span>
+        </div>
+        <div class="tt-emp-row" onclick="selectEmployee(this)">
+          <div class="tt-emp-name">Scott, Tiffany</div>
+          <div class="tt-emp-job">E-10703</div>
+          <span class="tt-emp-badge badge-eligible">Eligible</span>
+        </div>
+        <div class="tt-emp-row" onclick="selectEmployee(this)">
+          <div class="tt-emp-name">Green, Derek</div>
+          <div class="tt-emp-job">E-10714</div>
+          <span class="tt-emp-badge badge-eligible">Eligible</span>
+        </div>
+        <div class="tt-emp-row" onclick="selectEmployee(this)">
+          <div class="tt-emp-name">Adams, Courtney</div>
+          <div class="tt-emp-job">E-10721</div>
+          <span class="tt-emp-badge badge-eligible">Eligible</span>
         </div>
       </div>
     </div>
@@ -1247,8 +1423,8 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
       <div class="pi-row" onclick="showToast('Existing People Information section.')">Schedule Rule Overrides</div>
 
       <!-- NEW: Travel Time row (expandable) -->
-      <div class="pi-row pi-row-new pi-open" id="pi-tt-row" onclick="piToggleTravelTime()">Travel Time <span class="new-badge" style="margin-left:8px;">NEW</span></div>
-      <div class="pi-tt-body" id="pi-tt-body">
+      <div class="pi-row pi-row-new" id="pi-tt-row" onclick="piToggleTravelTime()">Travel Time <span class="new-badge" style="margin-left:8px;">NEW</span></div>
+      <div class="pi-tt-body" id="pi-tt-body" style="display:none">
 
         <!-- Eligibility -->
         <div class="tt-section">
@@ -1257,6 +1433,18 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
           <div class="toggle-wrap" style="margin-bottom:6px;">
             <label class="toggle"><input type="checkbox" id="pi-elig-toggle" checked onchange="piEligToggle()"><span class="toggle-slider"></span></label>
             <span class="toggle-label on" id="pi-elig-lbl">Eligible for Travel Time</span>
+          </div>
+          <div id="pi-date-section" style="display:block;margin-top:8px;">
+            <div style="display:flex;gap:12px;">
+              <div>
+                <div class="sp2-field-lbl">Start Date</div>
+                <input type="date" id="pi-elig-start" class="sp2-seg-time-inp" value="2025-01-01" onchange="piEligDateCheck()">
+              </div>
+              <div>
+                <div class="sp2-field-lbl">End Date</div>
+                <input type="date" id="pi-elig-end" class="sp2-seg-time-inp" value="2027-12-31" onchange="piEligDateCheck()">
+              </div>
+            </div>
           </div>
           <div id="pi-elig-note" class="amber-box" style="display:none;margin-top:8px;">Employee marked eligible for Travel Time. Travel time values will be computed after Admin Configuration is saved again. Computation will apply only to newly added eligible employees or stores.</div>
         </div>
@@ -1273,7 +1461,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
           <div class="tt-field-row">
             <span class="tt-field-label">Home Coordinates</span>
             <div class="tt-readonly" style="font-family:monospace;">29.7210&deg; N, 95.3890&deg; W</div>
-            <button class="btn-outline" style="margin-left:8px;" onclick="showToast('Edit coordinates — also available via the existing address/location edit flow. Save with the page Save action.')">&#x270F; Edit Coordinates</button>
+            <button class="btn-outline" style="margin-left:8px;display:none;" onclick="showToast('Edit coordinates — also available via the existing address/location edit flow. Save with the page Save action.')">&#x270F; Edit Coordinates</button>
           </div>
 
           <div class="pi-col-header" style="margin-top:12px;">Home Store</div>
@@ -1294,63 +1482,217 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
         <!-- Precomputed Travel Time Matrix -->
         <div class="tt-section" id="pi-matrix-section">
           <div class="tt-section-title">Precomputed Travel Time Matrix</div>
-          <div class="matrix-tabs">
-            <div class="matrix-tab active" id="tab-time" onclick="switchTab('time')">Travel Time (min)</div>
-            <div class="matrix-tab" id="tab-dist" onclick="switchTab('distance')">Distance (km)</div>
+          <div class="matrix-header-row" style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+            <div class="matrix-tabs" style="margin-bottom:0;">
+              <div class="matrix-tab active tt-toggle-btn" id="tab-time" onclick="switchTab('time');piToggleUnitOptions('time')">Travel Time</div>
+              <div class="matrix-tab tt-toggle-btn" id="tab-dist" onclick="switchTab('distance');piToggleUnitOptions('distance')">Distance</div>
+            </div>
+            <select id="pi-unit-sel" onchange="piUnitChange()" style="font-size:11px;padding:2px 4px;border:1px solid #ddd;border-radius:3px;">
+              <option value="min">Min</option>
+              <option value="hrs">Hrs</option>
+            </select>
           </div>
           <div id="matrix-container">
-            <!-- TIME TABLE -->
+            <!-- COMBINED TABLE (time shown by default, distance hidden by CSS) -->
             <table class="matrix-table tt-time-view">
               <thead>
                 <tr><th>Store</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th></tr>
               </thead>
               <tbody>
                 <tr class="home-row">
-                  <td>#1201 Memorial (Home)</td>
-                  <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td>
+                  <td>Home Store (#1201 Memorial)</td>
+                  <td data-store="Home Store (#1201 Memorial)" data-day="0">20</td>
+                  <td data-store="Home Store (#1201 Memorial)" data-day="1">20</td>
+                  <td data-store="Home Store (#1201 Memorial)" data-day="2">20</td>
+                  <td data-store="Home Store (#1201 Memorial)" data-day="3">20</td>
+                  <td data-store="Home Store (#1201 Memorial)" data-day="4">20</td>
+                  <td data-store="Home Store (#1201 Memorial)" data-day="5">15</td>
+                  <td data-store="Home Store (#1201 Memorial)" data-day="6">15</td>
                 </tr>
                 <tr>
                   <td>#1202 Westfield</td>
-                  <td>28</td><td>31</td><td>27</td><td>29</td><td>33</td><td>25</td><td>19</td>
+                  <td data-store="#1202 Westfield" data-day="0">28</td>
+                  <td data-store="#1202 Westfield" data-day="1">25</td>
+                  <td data-store="#1202 Westfield" data-day="2">30</td>
+                  <td data-store="#1202 Westfield" data-day="3">27</td>
+                  <td data-store="#1202 Westfield" data-day="4">28</td>
+                  <td data-store="#1202 Westfield" data-day="5">32</td>
+                  <td data-store="#1202 Westfield" data-day="6">30</td>
+                </tr>
+                <tr>
+                  <td>#1601 Galleria</td>
+                  <td data-store="#1601 Galleria" data-day="0">22</td>
+                  <td data-store="#1601 Galleria" data-day="1">24</td>
+                  <td data-store="#1601 Galleria" data-day="2">20</td>
+                  <td data-store="#1601 Galleria" data-day="3">23</td>
+                  <td data-store="#1601 Galleria" data-day="4">22</td>
+                  <td data-store="#1601 Galleria" data-day="5">25</td>
+                  <td data-store="#1601 Galleria" data-day="6">24</td>
+                </tr>
+                <tr>
+                  <td>#1910 Pasadena</td>
+                  <td data-store="#1910 Pasadena" data-day="0">35</td>
+                  <td data-store="#1910 Pasadena" data-day="1">38</td>
+                  <td data-store="#1910 Pasadena" data-day="2">33</td>
+                  <td data-store="#1910 Pasadena" data-day="3">36</td>
+                  <td data-store="#1910 Pasadena" data-day="4">35</td>
+                  <td data-store="#1910 Pasadena" data-day="5">40</td>
+                  <td data-store="#1910 Pasadena" data-day="6">38</td>
                 </tr>
                 <tr>
                   <td>#1405 Katy Freeway</td>
-                  <td>44</td><td>47</td><td>43</td><td>46</td><td>51</td><td>38</td><td>35</td>
+                  <td data-store="#1405 Katy Freeway" data-day="0">38</td>
+                  <td data-store="#1405 Katy Freeway" data-day="1">40</td>
+                  <td data-store="#1405 Katy Freeway" data-day="2">36</td>
+                  <td data-store="#1405 Katy Freeway" data-day="3">39</td>
+                  <td data-store="#1405 Katy Freeway" data-day="4">38</td>
+                  <td data-store="#1405 Katy Freeway" data-day="5">42</td>
+                  <td data-store="#1405 Katy Freeway" data-day="6">40</td>
                 </tr>
                 <tr>
-                  <td>#1507 Sugar Land <span style="font-size:10px;font-weight:700;color:#e65100;background:#fff3e0;border:1px solid #ffcc80;border-radius:3px;padding:1px 6px;margin-left:4px;">Missing Coordinates</span></td>
-                  <td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td>
+                  <td>#2102 Friendswood</td>
+                  <td data-store="#2102 Friendswood" data-day="0">44</td>
+                  <td data-store="#2102 Friendswood" data-day="1">46</td>
+                  <td data-store="#2102 Friendswood" data-day="2">42</td>
+                  <td data-store="#2102 Friendswood" data-day="3">45</td>
+                  <td data-store="#2102 Friendswood" data-day="4">44</td>
+                  <td data-store="#2102 Friendswood" data-day="5">48</td>
+                  <td data-store="#2102 Friendswood" data-day="6">46</td>
+                </tr>
+                <tr>
+                  <td>#1955 Cypress</td>
+                  <td data-store="#1955 Cypress" data-day="0">46</td>
+                  <td data-store="#1955 Cypress" data-day="1">48</td>
+                  <td data-store="#1955 Cypress" data-day="2">44</td>
+                  <td data-store="#1955 Cypress" data-day="3">47</td>
+                  <td data-store="#1955 Cypress" data-day="4">46</td>
+                  <td data-store="#1955 Cypress" data-day="5">50</td>
+                  <td data-store="#1955 Cypress" data-day="6">48</td>
+                </tr>
+                <tr>
+                  <td>#1703 Pearland</td>
+                  <td data-store="#1703 Pearland" data-day="0">50</td>
+                  <td data-store="#1703 Pearland" data-day="1">52</td>
+                  <td data-store="#1703 Pearland" data-day="2">48</td>
+                  <td data-store="#1703 Pearland" data-day="3">51</td>
+                  <td data-store="#1703 Pearland" data-day="4">50</td>
+                  <td data-store="#1703 Pearland" data-day="5">54</td>
+                  <td data-store="#1703 Pearland" data-day="6">52</td>
+                </tr>
+                <tr>
+                  <td>#2015 Baytown</td>
+                  <td data-store="#2015 Baytown" data-day="0">58</td>
+                  <td data-store="#2015 Baytown" data-day="1">60</td>
+                  <td data-store="#2015 Baytown" data-day="2">56</td>
+                  <td data-store="#2015 Baytown" data-day="3">59</td>
+                  <td data-store="#2015 Baytown" data-day="4">58</td>
+                  <td data-store="#2015 Baytown" data-day="5">62</td>
+                  <td data-store="#2015 Baytown" data-day="6">60</td>
                 </tr>
               </tbody>
             </table>
-            <!-- DISTANCE TABLE -->
+
+            <!-- Distance table (shown when Distance tab is active) -->
             <table class="matrix-table tt-dist-view">
               <thead>
                 <tr><th>Store</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th></tr>
               </thead>
               <tbody>
                 <tr class="home-row">
-                  <td>#1201 Memorial (Home)</td>
-                  <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td>
+                  <td>Home Store (#1201 Memorial)</td>
+                  <td data-store="Home Store (#1201 Memorial)" data-day="0" data-mode="dist">10</td>
+                  <td data-store="Home Store (#1201 Memorial)" data-day="1" data-mode="dist">10</td>
+                  <td data-store="Home Store (#1201 Memorial)" data-day="2" data-mode="dist">10</td>
+                  <td data-store="Home Store (#1201 Memorial)" data-day="3" data-mode="dist">10</td>
+                  <td data-store="Home Store (#1201 Memorial)" data-day="4" data-mode="dist">10</td>
+                  <td data-store="Home Store (#1201 Memorial)" data-day="5" data-mode="dist">10</td>
+                  <td data-store="Home Store (#1201 Memorial)" data-day="6" data-mode="dist">10</td>
                 </tr>
                 <tr>
                   <td>#1202 Westfield</td>
-                  <td>18</td><td>20</td><td>17</td><td>19</td><td>22</td><td>14</td><td>12</td>
+                  <td data-store="#1202 Westfield" data-day="0" data-mode="dist">14</td>
+                  <td data-store="#1202 Westfield" data-day="1" data-mode="dist">14</td>
+                  <td data-store="#1202 Westfield" data-day="2" data-mode="dist">14</td>
+                  <td data-store="#1202 Westfield" data-day="3" data-mode="dist">14</td>
+                  <td data-store="#1202 Westfield" data-day="4" data-mode="dist">14</td>
+                  <td data-store="#1202 Westfield" data-day="5" data-mode="dist">14</td>
+                  <td data-store="#1202 Westfield" data-day="6" data-mode="dist">14</td>
+                </tr>
+                <tr>
+                  <td>#1601 Galleria</td>
+                  <td data-store="#1601 Galleria" data-day="0" data-mode="dist">18</td>
+                  <td data-store="#1601 Galleria" data-day="1" data-mode="dist">18</td>
+                  <td data-store="#1601 Galleria" data-day="2" data-mode="dist">18</td>
+                  <td data-store="#1601 Galleria" data-day="3" data-mode="dist">18</td>
+                  <td data-store="#1601 Galleria" data-day="4" data-mode="dist">18</td>
+                  <td data-store="#1601 Galleria" data-day="5" data-mode="dist">18</td>
+                  <td data-store="#1601 Galleria" data-day="6" data-mode="dist">18</td>
+                </tr>
+                <tr>
+                  <td>#1910 Pasadena</td>
+                  <td data-store="#1910 Pasadena" data-day="0" data-mode="dist">29</td>
+                  <td data-store="#1910 Pasadena" data-day="1" data-mode="dist">29</td>
+                  <td data-store="#1910 Pasadena" data-day="2" data-mode="dist">29</td>
+                  <td data-store="#1910 Pasadena" data-day="3" data-mode="dist">29</td>
+                  <td data-store="#1910 Pasadena" data-day="4" data-mode="dist">29</td>
+                  <td data-store="#1910 Pasadena" data-day="5" data-mode="dist">29</td>
+                  <td data-store="#1910 Pasadena" data-day="6" data-mode="dist">29</td>
                 </tr>
                 <tr>
                   <td>#1405 Katy Freeway</td>
-                  <td>28</td><td>30</td><td>27</td><td>29</td><td>33</td><td>24</td><td>22</td>
+                  <td data-store="#1405 Katy Freeway" data-day="0" data-mode="dist">32</td>
+                  <td data-store="#1405 Katy Freeway" data-day="1" data-mode="dist">32</td>
+                  <td data-store="#1405 Katy Freeway" data-day="2" data-mode="dist">32</td>
+                  <td data-store="#1405 Katy Freeway" data-day="3" data-mode="dist">32</td>
+                  <td data-store="#1405 Katy Freeway" data-day="4" data-mode="dist">32</td>
+                  <td data-store="#1405 Katy Freeway" data-day="5" data-mode="dist">32</td>
+                  <td data-store="#1405 Katy Freeway" data-day="6" data-mode="dist">32</td>
                 </tr>
                 <tr>
-                  <td>#1507 Sugar Land <span style="font-size:10px;font-weight:700;color:#e65100;background:#fff3e0;border:1px solid #ffcc80;border-radius:3px;padding:1px 6px;margin-left:4px;">Missing Coordinates</span></td>
-                  <td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td>
+                  <td>#2102 Friendswood</td>
+                  <td data-store="#2102 Friendswood" data-day="0" data-mode="dist">37</td>
+                  <td data-store="#2102 Friendswood" data-day="1" data-mode="dist">37</td>
+                  <td data-store="#2102 Friendswood" data-day="2" data-mode="dist">37</td>
+                  <td data-store="#2102 Friendswood" data-day="3" data-mode="dist">37</td>
+                  <td data-store="#2102 Friendswood" data-day="4" data-mode="dist">37</td>
+                  <td data-store="#2102 Friendswood" data-day="5" data-mode="dist">37</td>
+                  <td data-store="#2102 Friendswood" data-day="6" data-mode="dist">37</td>
+                </tr>
+                <tr>
+                  <td>#1955 Cypress</td>
+                  <td data-store="#1955 Cypress" data-day="0" data-mode="dist">38</td>
+                  <td data-store="#1955 Cypress" data-day="1" data-mode="dist">38</td>
+                  <td data-store="#1955 Cypress" data-day="2" data-mode="dist">38</td>
+                  <td data-store="#1955 Cypress" data-day="3" data-mode="dist">38</td>
+                  <td data-store="#1955 Cypress" data-day="4" data-mode="dist">38</td>
+                  <td data-store="#1955 Cypress" data-day="5" data-mode="dist">38</td>
+                  <td data-store="#1955 Cypress" data-day="6" data-mode="dist">38</td>
+                </tr>
+                <tr>
+                  <td>#1703 Pearland</td>
+                  <td data-store="#1703 Pearland" data-day="0" data-mode="dist">42</td>
+                  <td data-store="#1703 Pearland" data-day="1" data-mode="dist">42</td>
+                  <td data-store="#1703 Pearland" data-day="2" data-mode="dist">42</td>
+                  <td data-store="#1703 Pearland" data-day="3" data-mode="dist">42</td>
+                  <td data-store="#1703 Pearland" data-day="4" data-mode="dist">42</td>
+                  <td data-store="#1703 Pearland" data-day="5" data-mode="dist">42</td>
+                  <td data-store="#1703 Pearland" data-day="6" data-mode="dist">42</td>
+                </tr>
+                <tr>
+                  <td>#2015 Baytown</td>
+                  <td data-store="#2015 Baytown" data-day="0" data-mode="dist">48</td>
+                  <td data-store="#2015 Baytown" data-day="1" data-mode="dist">48</td>
+                  <td data-store="#2015 Baytown" data-day="2" data-mode="dist">48</td>
+                  <td data-store="#2015 Baytown" data-day="3" data-mode="dist">48</td>
+                  <td data-store="#2015 Baytown" data-day="4" data-mode="dist">48</td>
+                  <td data-store="#2015 Baytown" data-day="5" data-mode="dist">48</td>
+                  <td data-store="#2015 Baytown" data-day="6" data-mode="dist">48</td>
                 </tr>
               </tbody>
             </table>
           </div>
           <div class="grey-note" style="margin-top:6px;">
-            Read-only &mdash; precomputed from the 3 configured anchor times over the previous 30 calendar days, averaged by day of week.
-            Home store applied travel time = 0. Stores missing coordinates show blank values and a status badge. No refresh or override in MVP.
+            Precomputed from the 3 admin configured anchor times, averaged by day of week.
           </div>
         </div>
 
@@ -1805,10 +2147,10 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 <div class="sp2-dayhdr-cell sp2-dayhdr-today" style="width:720px"><div class="sp2-day-lbl sp2-day-lbl-today">Mon 05/19</div><div class="sp2-ticks2"><div class="sp2-tick2" style="width:120px">00</div><div class="sp2-tick2" style="width:120px">04</div><div class="sp2-tick2" style="width:120px">08</div><div class="sp2-tick2" style="width:120px">12</div><div class="sp2-tick2" style="width:120px">16</div><div class="sp2-tick2" style="width:120px">20</div></div></div>
       </div>
 <div class="sp2-emp-row"><div class="sp2-emp-name-col"><input type="checkbox" class="sp2-emp-cb"><div class="sp2-emp-bar sp2-bar-ph"></div><div class="sp2-emp-txt"><div class="sp2-emp-nm">Mitchell, Sarah</div><div class="sp2-emp-rl">Pharmacist &bull; Hourly</div></div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:256px;width:14px" title="Travel to #1202: 28 min">&#x25B6;28m</div><div class="sp2-blk2 sp2-blk-ph2" style="left:270px;width:240px" title="Pharmacist #1202">9:00&ndash;17:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:390px;width:15px" title="Break 13:00-13:30">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:510px;width:14px" title="Return 28 min">28m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:256px;width:14px" title="Travel to #1202: 28 min">&#x25B6;28m</div><div class="sp2-blk2 sp2-blk-ph2" style="left:270px;width:240px" title="Pharmacist #1202">9:00&ndash;17:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:390px;width:15px" title="Break 13:00-13:30">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:510px;width:14px" title="Return 28 min">28m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:256px;width:14px" title="Travel to #1202: 28 min">&#x25B6;28m</div><div class="sp2-blk2 sp2-blk-ph2" style="left:270px;width:240px" title="Pharmacist #1202">9:00&ndash;17:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:390px;width:15px" title="Break 13:00-13:30">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:510px;width:14px" title="Return 28 min">28m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:256px;width:14px" title="Travel to #1202: 28 min">&#x25B6;28m</div><div class="sp2-blk2 sp2-blk-ph2" style="left:270px;width:240px" title="Pharmacist #1202">9:00&ndash;17:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:390px;width:15px" title="Break 13:00-13:30">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:510px;width:14px" title="Return 28 min">28m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:228px;width:12px" title="Sat travel (override): 25 min">&#x25B6;25m</div><div class="sp2-blk2 sp2-blk-ph2" style="left:240px;width:180px" title="Sat shift #1202">8:00&ndash;14:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:360px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:420px;width:12px" title="Return 25 min">25m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><span class="sp2-off2">Off</span></div><div class="sp2-day-col2 sp2-today-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:256px;width:14px" title="Travel 28 min">&#x25B6;28m</div><div class="sp2-blk2 sp2-blk-ph2" style="left:270px;width:240px" title="Pharmacist">9:00&ndash;17:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:390px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:510px;width:14px" title="Return 28 min">28m&#x25C0;</div><div class="sp2-today-vline" style="left:69px"></div></div></div>
-<div class="sp2-emp-row"><div class="sp2-emp-name-col"><input type="checkbox" class="sp2-emp-cb"><div class="sp2-emp-bar sp2-bar-ph"></div><div class="sp2-emp-txt"><div class="sp2-emp-nm">Patel, James</div><div class="sp2-emp-rl">Pharmacist &bull; Hourly</div></div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:338px;width:22px" title="Travel to #1405: 44 min">&#x25B6;44m</div><div class="sp2-blk2 sp2-blk-ph2" style="left:360px;width:240px" title="Pharmacist #1405">12:00&ndash;20:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:480px;width:15px" title="Break 16:00-16:30">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:600px;width:22px" title="Return 44 min">44m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:338px;width:22px" title="Travel to #1405: 44 min">&#x25B6;44m</div><div class="sp2-blk2 sp2-blk-ph2" style="left:360px;width:240px" title="Pharmacist #1405">12:00&ndash;20:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:480px;width:15px" title="Break 16:00-16:30">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:600px;width:22px" title="Return 44 min">44m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr-viol" style="left:268px;width:32px" title="VIOLATION: 64 min > 60 min max">&#x26A0;64m</div><div class="sp2-blk2 sp2-blk-ph2" style="left:300px;width:180px" title="Emergency #1507 Sugar Land">10:00&ndash;16:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:390px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr-viol" style="left:480px;width:32px" title="VIOLATION: 64 min > 60 min max">64m&#x26A0;</div></div><div class="sp2-day-col2" style="width:720px"><span class="sp2-off2">Off</span></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:278px;width:22px" title="Travel 44 min">&#x25B6;44m</div><div class="sp2-blk2 sp2-blk-ph2" style="left:300px;width:240px" title="#1405">10:00&ndash;18:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:420px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:540px;width:22px" title="Return 44 min">44m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><span class="sp2-off2">Off</span></div><div class="sp2-day-col2 sp2-today-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:338px;width:22px" title="Travel 44 min">&#x25B6;44m</div><div class="sp2-blk2 sp2-blk-ph2" style="left:360px;width:240px" title="#1405">12:00&ndash;20:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:480px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:600px;width:22px" title="Return 44 min">44m&#x25C0;</div><div class="sp2-today-vline" style="left:69px"></div></div></div>
-<div class="sp2-emp-row"><div class="sp2-emp-name-col"><input type="checkbox" class="sp2-emp-cb"><div class="sp2-emp-bar sp2-bar-te"></div><div class="sp2-emp-txt"><div class="sp2-emp-nm">Santos, Maria</div><div class="sp2-emp-rl">Pharmacy Tech &bull; Hourly</div></div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:256px;width:14px" title="Travel 28 min">&#x25B6;28m</div><div class="sp2-blk2 sp2-blk-te2" style="left:270px;width:240px" title="Pharm Tech #1202">9:00&ndash;17:00</div><div class="sp2-blk2 sp2-blk-br-te" style="left:390px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:510px;width:14px" title="Return 28 min">28m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:256px;width:14px" title="Travel 28 min">&#x25B6;28m</div><div class="sp2-blk2 sp2-blk-te2" style="left:270px;width:240px" title="Pharm Tech #1202">9:00&ndash;17:00</div><div class="sp2-blk2 sp2-blk-br-te" style="left:390px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:510px;width:14px" title="Return 28 min">28m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:256px;width:14px" title="Travel 28 min">&#x25B6;28m</div><div class="sp2-blk2 sp2-blk-te2" style="left:270px;width:240px" title="Pharm Tech #1202">9:00&ndash;17:00</div><div class="sp2-blk2 sp2-blk-br-te" style="left:390px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:510px;width:14px" title="Return 28 min">28m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:256px;width:14px" title="Travel 28 min">&#x25B6;28m</div><div class="sp2-blk2 sp2-blk-te2" style="left:270px;width:240px" title="Pharm Tech #1202">9:00&ndash;17:00</div><div class="sp2-blk2 sp2-blk-br-te" style="left:390px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:510px;width:14px" title="Return 28 min">28m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr-viol" style="left:239px;width:31px" title="VIOLATION: 62 min > 60 min max">&#x26A0;62m</div><div class="sp2-blk2 sp2-blk-te2" style="left:270px;width:180px" title="Tech at #1507 Sugar Land">9:00&ndash;15:00</div><div class="sp2-blk2 sp2-blk-br-te" style="left:360px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr-viol" style="left:450px;width:31px" title="VIOLATION: 62 min > 60 min max">62m&#x26A0;</div></div><div class="sp2-day-col2" style="width:720px"><span class="sp2-off2">Off</span></div><div class="sp2-day-col2 sp2-today-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:256px;width:14px" title="Travel 28 min">&#x25B6;28m</div><div class="sp2-blk2 sp2-blk-te2" style="left:270px;width:240px" title="#1202">9:00&ndash;17:00</div><div class="sp2-blk2 sp2-blk-br-te" style="left:390px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:510px;width:14px" title="Return 28 min">28m&#x25C0;</div><div class="sp2-today-vline" style="left:69px"></div></div></div>
-<div class="sp2-emp-row"><div class="sp2-emp-name-col"><input type="checkbox" class="sp2-emp-cb"><div class="sp2-emp-bar sp2-bar-te"></div><div class="sp2-emp-txt"><div class="sp2-emp-nm">Chen, David</div><div class="sp2-emp-rl">Pharmacy Tech &bull; Hourly</div></div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:278px;width:22px" title="Travel 44 min">&#x25B6;44m</div><div class="sp2-blk2 sp2-blk-te2" style="left:300px;width:240px" title="Tech at #1405">10:00&ndash;18:00</div><div class="sp2-blk2 sp2-blk-br-te" style="left:420px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:540px;width:22px" title="Return 44 min">44m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:278px;width:22px" title="Travel 44 min">&#x25B6;44m</div><div class="sp2-blk2 sp2-blk-te2" style="left:300px;width:240px" title="Tech at #1405">10:00&ndash;18:00</div><div class="sp2-blk2 sp2-blk-br-te" style="left:420px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:540px;width:22px" title="Return 44 min">44m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><span class="sp2-off2">Off</span></div><div class="sp2-day-col2" style="width:720px"><span class="sp2-off2">Off</span></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:256px;width:14px" title="Travel 28 min">&#x25B6;28m</div><div class="sp2-blk2 sp2-blk-te2" style="left:270px;width:240px" title="#1202">9:00&ndash;17:00</div><div class="sp2-blk2 sp2-blk-br-te" style="left:390px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:510px;width:14px" title="Return 28 min">28m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><span class="sp2-off2">Off</span></div><div class="sp2-day-col2 sp2-today-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:256px;width:14px" title="Travel 28 min">&#x25B6;28m</div><div class="sp2-blk2 sp2-blk-te2" style="left:270px;width:240px" title="#1202">9:00&ndash;17:00</div><div class="sp2-blk2 sp2-blk-br-te" style="left:390px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:510px;width:14px" title="Return 28 min">28m&#x25C0;</div><div class="sp2-today-vline" style="left:69px"></div></div></div>
-<div class="sp2-emp-row"><div class="sp2-emp-name-col"><input type="checkbox" class="sp2-emp-cb"><div class="sp2-emp-bar sp2-bar-ce"></div><div class="sp2-emp-txt"><div class="sp2-emp-nm">Park, Lisa</div><div class="sp2-emp-rl">Cert. Pharm Tech &bull; Hourly</div></div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:226px;width:14px" title="Travel 28 min">&#x25B6;28m</div><div class="sp2-blk2 sp2-blk-ce2" style="left:240px;width:240px" title="Cert Tech #1202">8:00&ndash;16:00</div><div class="sp2-blk2 sp2-blk-br-ce" style="left:360px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:480px;width:14px" title="Return 28 min">28m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:226px;width:14px" title="Travel 28 min">&#x25B6;28m</div><div class="sp2-blk2 sp2-blk-ce2" style="left:240px;width:240px" title="Cert Tech #1202">8:00&ndash;16:00</div><div class="sp2-blk2 sp2-blk-br-ce" style="left:360px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:480px;width:14px" title="Return 28 min">28m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:226px;width:14px" title="Travel 28 min">&#x25B6;28m</div><div class="sp2-blk2 sp2-blk-ce2" style="left:240px;width:240px" title="Cert Tech #1202">8:00&ndash;16:00</div><div class="sp2-blk2 sp2-blk-br-ce" style="left:360px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:480px;width:14px" title="Return 28 min">28m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:226px;width:14px" title="Travel 28 min">&#x25B6;28m</div><div class="sp2-blk2 sp2-blk-ce2" style="left:240px;width:240px" title="Cert Tech #1202">8:00&ndash;16:00</div><div class="sp2-blk2 sp2-blk-br-ce" style="left:360px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:480px;width:14px" title="Return 28 min">28m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><span class="sp2-off2">Off</span></div><div class="sp2-day-col2" style="width:720px"><span class="sp2-off2">Off</span></div><div class="sp2-day-col2 sp2-today-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:226px;width:14px" title="Travel 28 min">&#x25B6;28m</div><div class="sp2-blk2 sp2-blk-ce2" style="left:240px;width:240px" title="#1202">8:00&ndash;16:00</div><div class="sp2-blk2 sp2-blk-br-ce" style="left:360px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:480px;width:14px" title="Return 28 min">28m&#x25C0;</div><div class="sp2-today-vline" style="left:69px"></div></div></div>
+<div class="sp2-emp-row"><div class="sp2-emp-name-col"><input type="checkbox" class="sp2-emp-cb"><div class="sp2-emp-bar sp2-bar-ph"></div><div class="sp2-emp-txt"><div class="sp2-emp-nm">Patel, James</div><div class="sp2-emp-rl">Pharmacist &bull; Hourly</div></div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:338px;width:22px" title="Travel to #1405: 44 min">&#x25B6;44m</div><div class="sp2-blk2 sp2-blk-ph2" style="left:360px;width:240px" title="Pharmacist #1405">12:00&ndash;20:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:480px;width:15px" title="Break 16:00-16:30">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:600px;width:22px" title="Return 44 min">44m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:338px;width:22px" title="Travel to #1405: 44 min">&#x25B6;44m</div><div class="sp2-blk2 sp2-blk-ph2" style="left:360px;width:240px" title="Pharmacist #1405">12:00&ndash;20:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:480px;width:15px" title="Break 16:00-16:30">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:600px;width:22px" title="Return 44 min">44m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr-viol" style="left:268px;width:32px" title="VIOLATION: 64 min > 60 min max" onclick="sp2ShowTTViolation({employee:'Patel, James',job:'Pharmacist',date:'Thursday',segStart:'10:56',segEnd:'12:00',travelMin:64,maxMin:60})">&#x26A0;64m</div><div class="sp2-blk2 sp2-blk-ph2" style="left:300px;width:180px" title="Emergency #1507 Sugar Land">10:00&ndash;16:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:390px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr-viol" style="left:480px;width:32px" title="VIOLATION: 64 min > 60 min max" onclick="sp2ShowTTViolation({employee:'Patel, James',job:'Pharmacist',date:'Thursday',segStart:'10:56',segEnd:'12:00',travelMin:64,maxMin:60})">64m&#x26A0;</div></div><div class="sp2-day-col2" style="width:720px"><span class="sp2-off2">Off</span></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:278px;width:22px" title="Travel 44 min">&#x25B6;44m</div><div class="sp2-blk2 sp2-blk-ph2" style="left:300px;width:240px" title="#1405">10:00&ndash;18:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:420px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:540px;width:22px" title="Return 44 min">44m&#x25C0;</div></div><div class="sp2-day-col2" style="width:720px"><span class="sp2-off2">Off</span></div><div class="sp2-day-col2 sp2-today-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-tr2" style="left:338px;width:22px" title="Travel 44 min">&#x25B6;44m</div><div class="sp2-blk2 sp2-blk-ph2" style="left:360px;width:240px" title="#1405">12:00&ndash;20:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:480px;width:15px" title="Break">Break</div><div class="sp2-blk2 sp2-blk-tr2" style="left:600px;width:22px" title="Return 44 min">44m&#x25C0;</div><div class="sp2-today-vline" style="left:69px"></div></div></div>
+<div class="sp2-emp-row"><div class="sp2-emp-name-col"><input type="checkbox" class="sp2-emp-cb"><div class="sp2-emp-bar sp2-bar-te"></div><div class="sp2-emp-txt"><div class="sp2-emp-nm">Santos, Maria</div><div class="sp2-emp-rl">Pharmacy Tech &bull; Hourly</div></div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-ph2" style="left:270px;width:240px" title="Pharm Tech #1202">9:00&ndash;17:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:390px;width:15px" title="Break">Break</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-ph2" style="left:270px;width:240px" title="Pharm Tech #1202">9:00&ndash;17:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:390px;width:15px" title="Break">Break</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-ph2" style="left:270px;width:240px" title="Pharm Tech #1202">9:00&ndash;17:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:390px;width:15px" title="Break">Break</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-ph2" style="left:270px;width:240px" title="Pharm Tech #1202">9:00&ndash;17:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:390px;width:15px" title="Break">Break</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-ph2" style="left:270px;width:180px" title="Tech at #1507 Sugar Land">9:00&ndash;15:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:360px;width:15px" title="Break">Break</div></div><div class="sp2-day-col2" style="width:720px"><span class="sp2-off2">Off</span></div><div class="sp2-day-col2 sp2-today-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-ph2" style="left:270px;width:240px" title="#1202">9:00&ndash;17:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:390px;width:15px" title="Break">Break</div><div class="sp2-today-vline" style="left:69px"></div></div></div>
+<div class="sp2-emp-row"><div class="sp2-emp-name-col"><input type="checkbox" class="sp2-emp-cb"><div class="sp2-emp-bar sp2-bar-te"></div><div class="sp2-emp-txt"><div class="sp2-emp-nm">Chen, David</div><div class="sp2-emp-rl">Pharmacy Tech &bull; Hourly</div></div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-ph2" style="left:300px;width:240px" title="Tech at #1405">10:00&ndash;18:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:420px;width:15px" title="Break">Break</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-ph2" style="left:300px;width:240px" title="Tech at #1405">10:00&ndash;18:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:420px;width:15px" title="Break">Break</div></div><div class="sp2-day-col2" style="width:720px"><span class="sp2-off2">Off</span></div><div class="sp2-day-col2" style="width:720px"><span class="sp2-off2">Off</span></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-ph2" style="left:270px;width:240px" title="#1202">9:00&ndash;17:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:390px;width:15px" title="Break">Break</div></div><div class="sp2-day-col2" style="width:720px"><span class="sp2-off2">Off</span></div><div class="sp2-day-col2 sp2-today-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-ph2" style="left:270px;width:240px" title="#1202">9:00&ndash;17:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:390px;width:15px" title="Break">Break</div><div class="sp2-today-vline" style="left:69px"></div></div></div>
+<div class="sp2-emp-row"><div class="sp2-emp-name-col"><input type="checkbox" class="sp2-emp-cb"><div class="sp2-emp-bar sp2-bar-ce"></div><div class="sp2-emp-txt"><div class="sp2-emp-nm">Park, Lisa</div><div class="sp2-emp-rl">Cert. Pharm Tech &bull; Hourly</div></div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-ph2" style="left:240px;width:240px" title="Cert Tech #1202">8:00&ndash;16:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:360px;width:15px" title="Break">Break</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-ph2" style="left:240px;width:240px" title="Cert Tech #1202">8:00&ndash;16:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:360px;width:15px" title="Break">Break</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-ph2" style="left:240px;width:240px" title="Cert Tech #1202">8:00&ndash;16:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:360px;width:15px" title="Break">Break</div></div><div class="sp2-day-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-ph2" style="left:240px;width:240px" title="Cert Tech #1202">8:00&ndash;16:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:360px;width:15px" title="Break">Break</div></div><div class="sp2-day-col2" style="width:720px"><span class="sp2-off2">Off</span></div><div class="sp2-day-col2" style="width:720px"><span class="sp2-off2">Off</span></div><div class="sp2-day-col2 sp2-today-col2" style="width:720px"><div class="sp2-blk2 sp2-blk-ph2" style="left:240px;width:240px" title="#1202">8:00&ndash;16:00</div><div class="sp2-blk2 sp2-blk-br-ph" style="left:360px;width:15px" title="Break">Break</div><div class="sp2-today-vline" style="left:69px"></div></div></div>
     </div>
   </div>
   <div class="sp2-bottom">
@@ -1945,20 +2287,33 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
   </div>
   <div class="sp2-curtain-body">
     <div class="amber-box" style="margin-top:0; margin-bottom:14px;">
-      <strong>38 stores</strong> are missing address and/or coordinate details and will be excluded from travel time computation until resolved.
+      <strong>17 stores</strong> are missing address and/or coordinate details and will be excluded from travel time computation until resolved.
     </div>
     <table class="alloc-table">
       <thead>
-        <tr><th>Store ID</th><th>Store Name</th><th>Region</th><th>Address Status</th><th>Address</th><th>Coordinates</th></tr>
+        <tr><th>Store ID</th><th>Store Name</th><th>Address</th><th>Coordinates</th></tr>
       </thead>
       <tbody>
-        <tr><td><strong>ST-102</strong></td><td>Dallas Central Pharmacy</td><td>Southwest</td><td style="color:#e65100;font-weight:600;">Missing Coordinates</td><td>1200 Main St, Dallas, TX</td><td style="color:#bbb;">&mdash;</td></tr>
-        <tr><td><strong>ST-215</strong></td><td>Austin North Pharmacy</td><td>Southwest</td><td style="color:#e65100;font-weight:600;">Missing Address</td><td style="color:#bbb;">&mdash;</td><td style="color:#bbb;">&mdash;</td></tr>
-        <tr><td><strong>ST-088</strong></td><td>Houston West Pharmacy</td><td>Southwest</td><td style="color:#c62828;font-weight:600;">Missing Address and Coordinates</td><td style="color:#bbb;">&mdash;</td><td style="color:#bbb;">&mdash;</td></tr>
-        <tr><td><strong>ST-311</strong></td><td>Plano East Pharmacy</td><td>Southwest</td><td style="color:#e65100;font-weight:600;">Missing Coordinates</td><td>4520 Legacy Dr, Plano, TX</td><td style="color:#bbb;">&mdash;</td></tr>
+        <tr><td><strong>#RO-001</strong></td><td>Retail Store 001</td><td style="color:#bbb;">&mdash;</td><td style="color:#bbb;">&mdash;</td></tr>
+        <tr><td><strong>#RO-002</strong></td><td>Retail Store 002</td><td style="color:#bbb;">&mdash;</td><td style="color:#bbb;">&mdash;</td></tr>
+        <tr><td><strong>#RO-003</strong></td><td>Retail Store 003</td><td style="color:#bbb;">&mdash;</td><td style="color:#bbb;">&mdash;</td></tr>
+        <tr><td><strong>#RO-004</strong></td><td>Retail Store 004</td><td style="color:#bbb;">&mdash;</td><td style="color:#bbb;">&mdash;</td></tr>
+        <tr><td><strong>#RO-005</strong></td><td>Retail Store 005</td><td style="color:#bbb;">&mdash;</td><td style="color:#bbb;">&mdash;</td></tr>
+        <tr><td><strong>#RO-006</strong></td><td>Retail Store 006</td><td style="color:#bbb;">&mdash;</td><td style="color:#bbb;">&mdash;</td></tr>
+        <tr><td><strong>#RO-007</strong></td><td>Retail Store 007</td><td style="color:#bbb;">&mdash;</td><td style="color:#bbb;">&mdash;</td></tr>
+        <tr><td><strong>#RO-008</strong></td><td>Retail Store 008</td><td style="color:#bbb;">&mdash;</td><td style="color:#bbb;">&mdash;</td></tr>
+        <tr><td><strong>#RO-009</strong></td><td>Retail Store 009</td><td style="color:#bbb;">&mdash;</td><td style="color:#bbb;">&mdash;</td></tr>
+        <tr><td><strong>#RO-010</strong></td><td>Retail Store 010</td><td style="color:#bbb;">&mdash;</td><td style="color:#bbb;">&mdash;</td></tr>
+        <tr><td><strong>#RO-011</strong></td><td>Retail Store 011</td><td>1100 Commerce Blvd, Houston TX 77001</td><td style="color:#bbb;">&mdash;</td></tr>
+        <tr><td><strong>#RO-012</strong></td><td>Retail Store 012</td><td>2200 Market St, Dallas TX 75201</td><td style="color:#bbb;">&mdash;</td></tr>
+        <tr><td><strong>#RO-013</strong></td><td>Retail Store 013</td><td>3300 Broadway Ave, Austin TX 78701</td><td style="color:#bbb;">&mdash;</td></tr>
+        <tr><td><strong>#RO-014</strong></td><td>Retail Store 014</td><td>4400 Riverside Dr, San Antonio TX 78201</td><td style="color:#bbb;">&mdash;</td></tr>
+        <tr><td><strong>#RO-015</strong></td><td>Retail Store 015</td><td>5500 Central Ave, Fort Worth TX 76101</td><td style="color:#bbb;">&mdash;</td></tr>
+        <tr><td><strong>#RO-016</strong></td><td>Retail Store 016</td><td>6600 Highland Rd, El Paso TX 79901</td><td style="color:#bbb;">&mdash;</td></tr>
+        <tr><td><strong>#RO-017</strong></td><td>Retail Store 017</td><td>7700 Lakewood Dr, Plano TX 75023</td><td style="color:#bbb;">&mdash;</td></tr>
       </tbody>
     </table>
-    <div class="grey-note">Showing 4 of 38 &mdash; download the list to correct address or coordinate details outside this screen.</div>
+    <div class="grey-note">Showing 17 of 17 &mdash; download the list to correct address or coordinate details outside this screen.</div>
   </div>
   <div class="sp2-curtain-footer">
     <button class="sp2-c-cancel" onclick="ttCloseMissingStoresCurtain()">Close</button>
@@ -2002,6 +2357,26 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 </div>
 
 <script>
+/* ════ SHARED DEMO STATE ════════════════════════════════════════ */
+var DEMO = {
+  config: {
+    locationTypes: ['Retail Store Operations'],
+    travelTimeJob: 'In & out time travel',
+    sampleTimes: ['08:00', '12:00', '17:00'],
+    locValidated: false,
+    empValidated: false
+  },
+  rules: [
+    { id: 'r1', name: 'Travel Time Warning', type: 'Per Shift', metric: 'Time', max: '45', unit: 'min', applicability: 'All Eligible Employees', severity: 'Warning' }
+  ],
+  employees: {
+    'mitchell-sarah': { eligible: true, startDate: '2025-01-01', endDate: '2027-12-31' },
+    'patel-james': { eligible: false, startDate: '', endDate: '' }
+  },
+  shifts: [],
+  violations: []
+};
+
 function goTo(id) {
   document.querySelectorAll('.screen,.sp2-screen').forEach(function(s) { s.classList.remove('active'); });
   if (document.getElementById('screen-' + id) && document.getElementById('screen-' + id).classList.contains('sp2-screen')) {
@@ -2255,6 +2630,7 @@ function sp2OpenAddShift() {
   document.getElementById('sp2-view-bizstruct').style.display = 'none';
   document.getElementById('sp2-curtain-bg').classList.add('sp2-active');
   document.getElementById('sp2-curtain').classList.add('sp2-active');
+  sp2AddShiftEmpChange();
 }
 function sp2CloseCurtain() {
   document.getElementById('sp2-curtain').classList.remove('sp2-active');
@@ -2295,6 +2671,18 @@ function sp2BackToTransfer() {
 /* ════ TRAVEL TIME SETUP (Admin) ════════════════════════════════ */
 var ttState = { locValidated: false, empValidated: false };
 
+function ttMsToggle() {
+  var dd = document.getElementById('tt-ms-dropdown');
+  dd.style.display = dd.style.display === 'none' ? 'block' : 'none';
+}
+function ttMsChange() {
+  var checks = document.querySelectorAll('#tt-ms-dropdown input[type=checkbox]:checked');
+  var vals = Array.from(checks).map(function(c){ return c.value; });
+  DEMO.config.locationTypes = vals;
+  document.getElementById('tt-ms-btn').textContent = (vals.length ? vals.join(', ') : '— Select —') + ' ▾';
+  ttLocTypeChanged();
+}
+
 function ttLocTypeChanged() {
   // Selection changed — require re-validation
   ttState.locValidated = false;
@@ -2303,8 +2691,7 @@ function ttLocTypeChanged() {
 }
 
 function ttValidateLocation() {
-  var sel = document.getElementById('tt-loc-type');
-  if (sel.selectedOptions.length === 0) { showToast('Please select at least one location type.'); return; }
+  if (DEMO.config.locationTypes.length === 0) { showToast('Please select at least one location type.'); return; }
   document.getElementById('tt-loc-results').style.display = 'none';
   document.getElementById('tt-loc-progress').style.display = 'block';
   showToast('Location validation is in progress. Please check back shortly to view the latest validated results.');
@@ -2357,6 +2744,9 @@ function ttSampleTimesValid() {
 
 /* ── Save: complete vs partial ── */
 function ttSaveSetup() {
+  DEMO.config.travelTimeJob = document.getElementById('tt-job').value;
+  DEMO.config.locValidated = ttState.locValidated;
+  DEMO.config.empValidated = ttState.empValidated;
   var missing = [];
   if (!ttState.locValidated) missing.push('selected location validation');
   if (!document.getElementById('tt-job').value) missing.push('Travel Time Job');
@@ -2401,7 +2791,6 @@ function ttRuleAddRow() {
     '<td><input class="override-input" style="width:130px;text-align:left;" type="text" placeholder="Rule name"></td>' +
     '<td class="center" style="color:#888;">Per Shift</td>' +
     '<td class="center"><select class="ers-sev-select tt-metric" onchange="ttRuleMetricChange(this)"><option value="">&mdash;</option><option value="time">Time</option><option value="distance">Distance</option></select></td>' +
-    '<td class="center"><input class="override-input tt-min" type="number" style="width:44px;"> <span class="tt-unit" style="color:#888;font-size:11px;"></span></td>' +
     '<td class="center"><input class="override-input tt-max" type="number" style="width:44px;"> <span class="tt-unit" style="color:#888;font-size:11px;"></span></td>' +
     '<td class="center" style="color:#888;">All Eligible Employees</td>' +
     '<td class="center"><select class="ers-sev-select tt-sev"><option value="">&mdash;</option><option>Information</option><option>Warning</option><option>No Save</option><option>Not Considered</option></select></td>' +
@@ -2416,18 +2805,35 @@ function ttRuleMetricChange(sel) {
 function ttRuleRemove(el) {
   el.closest('tr').remove();
 }
+function ttRuleEditRow(el) {
+  var r = el.closest('tr');
+  var cells = r.querySelectorAll('td');
+  var name = cells[0].textContent.trim();
+  var metric = cells[2].textContent.trim();
+  var max = cells[3].textContent.replace(/[^0-9]/g,'');
+  var sev = cells[5].textContent.trim();
+  r.classList.add('tt-rule-edit');
+  r.innerHTML =
+    '<td><input class="override-input" style="width:130px;text-align:left;" type="text" value="' + name + '"></td>' +
+    '<td class="center" style="color:#888;">Per Shift</td>' +
+    '<td class="center"><select class="ers-sev-select tt-metric" onchange="ttRuleMetricChange(this)"><option value="">&mdash;</option><option value="time"' + (metric==='Time'?' selected':'') + '>Time</option><option value="distance"' + (metric==='Distance'?' selected':'') + '>Distance</option></select></td>' +
+    '<td class="center"><input class="override-input tt-max" type="number" style="width:44px;" value="' + max + '"> <span class="tt-unit" style="color:#888;font-size:11px;">' + (metric==='Time'?'min':'km') + '</span></td>' +
+    '<td class="center" style="color:#888;">All Eligible Employees</td>' +
+    '<td class="center"><select class="ers-sev-select tt-sev"><option value="">&mdash;</option><option' + (sev==='Information'?' selected':'') + '>Information</option><option' + (sev==='Warning'?' selected':'') + '>Warning</option><option' + (sev==='No Save'?' selected':'') + '>No Save</option><option' + (sev==='Not Considered'?' selected':'') + '>Not Considered</option></select></td>' +
+    '<td class="center"><span style="color:#c62828;cursor:pointer;" title="Remove" onclick="ttRuleRemove(this)">&#x2715;</span></td>';
+}
+
 function ttRuleSaveAndClose() {
   var rows = document.querySelectorAll('#tt-rule-tbody tr.tt-rule-edit');
   for (var i = 0; i < rows.length; i++) {
     var r = rows[i];
     var name = r.querySelector('input[type=text]').value.trim();
     var metric = r.querySelector('.tt-metric').value;
-    var min = r.querySelector('.tt-min').value;
     var max = r.querySelector('.tt-max').value;
     var sev = r.querySelector('.tt-sev').value;
     if (!name) { showToast('Rule Name is required.'); return; }
     if (!metric) { showToast('Metric is required.'); return; }
-    if (!min && !max) { showToast('Threshold is required.'); return; }
+    if (!max) { showToast('Max threshold is required.'); return; }
     if (!sev) { showToast('Severity is required.'); return; }
   }
   // Commit editable rows to read-only display
@@ -2436,7 +2842,6 @@ function ttRuleSaveAndClose() {
     var metricSel = r.querySelector('.tt-metric');
     var metric = metricSel.options[metricSel.selectedIndex].text;
     var unit = metricSel.value === 'distance' ? 'km' : 'min';
-    var min = r.querySelector('.tt-min').value || '0';
     var max = r.querySelector('.tt-max').value || '—';
     var sev = r.querySelector('.tt-sev').value;
     r.classList.remove('tt-rule-edit');
@@ -2444,11 +2849,24 @@ function ttRuleSaveAndClose() {
       '<td>' + name + '</td>' +
       '<td class="center">Per Shift</td>' +
       '<td class="center">' + metric + '</td>' +
-      '<td class="center">' + min + ' ' + unit + '</td>' +
       '<td class="center">' + (max === '—' ? max : max + ' ' + unit) + '</td>' +
       '<td class="center">All Eligible Employees</td>' +
       '<td class="center"><span class="status-ok">' + sev + '</span></td>' +
-      '<td class="center"><span style="color:#c62828;cursor:pointer;" title="Remove" onclick="ttRuleRemove(this)">&#x2715;</span></td>';
+      '<td class="center"><span style="color:#1565c0;cursor:pointer;margin-right:6px;" title="Edit" onclick="ttRuleEditRow(this)">&#x270E;</span><span style="color:#c62828;cursor:pointer;" title="Remove" onclick="ttRuleRemove(this)">&#x2715;</span></td>';
+  });
+  // Sync rules to DEMO
+  DEMO.rules = [];
+  document.querySelectorAll('#tt-rule-tbody tr:not(.tt-rule-edit)').forEach(function(r) {
+    var cells = r.querySelectorAll('td');
+    DEMO.rules.push({
+      id: 'r' + Date.now() + Math.random(),
+      name: cells[0].textContent.trim(),
+      type: cells[1].textContent.trim(),
+      metric: cells[2].textContent.trim(),
+      max: cells[3].textContent.replace(/[^0-9.]/g,''),
+      applicability: cells[4].textContent.trim(),
+      severity: cells[5].textContent.trim()
+    });
   });
   closeRuleDialog();
   showToast('Employee Rule Set saved successfully.');
@@ -2471,6 +2889,172 @@ function ttAddShiftToggle() {
   }
 }
 
+function sp2AddShiftEmpChange() {
+  var sel = document.querySelector('#sp2-view-addshift select');
+  var name = sel ? sel.value : '';
+  var isPharm = sp2IsPharmacist(name);
+  var lbl = document.getElementById('lbl-travel');
+  var chk = document.getElementById('chk-travel');
+  if (lbl) {
+    lbl.style.opacity = isPharm ? '1' : '0.4';
+    lbl.title = isPharm ? '' : 'Travel Time is only available for Pharmacists';
+  }
+  if (chk) {
+    chk.disabled = !isPharm;
+    if (!isPharm) { chk.checked = false; ttAddShiftToggle(); }
+  }
+}
+/* ── sp2 Apply Add Shift with Travel Time violation logic ── */
+function sp2IsPharmacist(name) {
+  return ['Mitchell, Sarah', 'Santos, Maria'].indexOf(name) !== -1;
+}
+function sp2ApplyAddShift() {
+  var empSel = document.querySelector('#sp2-view-addshift select');
+  var empName = empSel ? empSel.value : 'Mitchell, Sarah';
+  var assignTravel = document.getElementById('chk-travel').checked;
+  var isPharmacist = sp2IsPharmacist(empName);
+  var activeRule = DEMO.rules[0];
+  var maxMin = activeRule ? parseInt(activeRule.max) : 45;
+  var travelMin = 28; // default precomputed value
+
+  // Prevent duplicate: check DEMO.shifts
+  var existingIdx = DEMO.shifts.findIndex(function(s){ return s.employee === empName && s.date === 'Mon 05/19'; });
+  if (existingIdx !== -1) { showToast('A shift already exists for this employee on this date.'); sp2CloseCurtain(); return; }
+
+  var violates = assignTravel && isPharmacist && travelMin > maxMin;
+
+  var shift = {
+    id: 'shift-' + Date.now(),
+    employee: empName,
+    date: 'Mon 05/19',
+    start: '09:00',
+    end: '17:00',
+    travelIn: (assignTravel && isPharmacist) ? travelMin : 0,
+    travelOut: (assignTravel && isPharmacist) ? travelMin : 0,
+    violates: violates
+  };
+  DEMO.shifts.push(shift);
+
+  if (violates) {
+    DEMO.violations.push({
+      id: 'viol-' + Date.now(),
+      shiftId: shift.id,
+      employee: empName,
+      job: 'Pharmacist',
+      date: 'Mon 05/19',
+      segStart: '08:32',
+      segEnd: '09:00',
+      travelMin: travelMin,
+      maxMin: maxMin
+    });
+  }
+
+  // Find the employee's Today column (sp2-today-col2) and inject blocks
+  sp2RenderNewShift(shift, violates, travelMin, isPharmacist && assignTravel);
+  showToast('Shift added successfully.');
+  sp2CloseCurtain();
+}
+
+function sp2RenderNewShift(shift, violates, travelMin, hasTravel) {
+  // Find today column for this employee
+  var rows = document.querySelectorAll('.sp2-emp-row');
+  rows.forEach(function(row) {
+    var nameEl = row.querySelector('.sp2-emp-nm');
+    if (!nameEl || nameEl.textContent.trim() !== shift.employee) return;
+    var todayCol = row.querySelector('.sp2-today-col2');
+    if (!todayCol) return;
+    // Clear existing blocks (except today-vline)
+    var existingBlocks = todayCol.querySelectorAll('.sp2-blk2');
+    existingBlocks.forEach(function(b){ b.remove(); });
+
+    // Positions: 720px/day, 30px/hr, 09:00 = left 270px, 08:00 = 240px
+    if (hasTravel) {
+      var travColor = violates ? 'sp2-blk-tr-viol' : 'sp2-blk-tr2';
+      var travW = Math.round(travelMin / 2); // px: 1min = 0.5px at 30px/hr
+      var inLeft = 270 - travW;
+      var inDiv = document.createElement('div');
+      inDiv.className = 'sp2-blk2 ' + travColor;
+      inDiv.style.left = inLeft + 'px';
+      inDiv.style.width = travW + 'px';
+      inDiv.title = (violates ? 'VIOLATION: ' : '') + 'Inbound travel ' + travelMin + ' min';
+      inDiv.innerHTML = '&#x25B6;' + travelMin + 'm';
+      if (violates) {
+        var viol = DEMO.violations[DEMO.violations.length - 1];
+        inDiv.onclick = function(){ sp2ShowTTViolation(viol); };
+      }
+      todayCol.appendChild(inDiv);
+    }
+    // Work shift: 09:00-17:00 = left 270, width 240
+    var workDiv = document.createElement('div');
+    workDiv.className = 'sp2-blk2 sp2-blk-ph2';
+    workDiv.style.left = '270px';
+    workDiv.style.width = '240px';
+    workDiv.title = 'Pharmacist 09:00–17:00';
+    workDiv.textContent = '9:00–17:00';
+    todayCol.appendChild(workDiv);
+
+    if (hasTravel) {
+      var outColor = violates ? 'sp2-blk-tr-viol' : 'sp2-blk-tr2';
+      var outDiv = document.createElement('div');
+      outDiv.className = 'sp2-blk2 ' + outColor;
+      outDiv.style.left = '510px';
+      outDiv.style.width = travW + 'px';
+      outDiv.title = (violates ? 'VIOLATION: ' : '') + 'Outbound travel ' + travelMin + ' min';
+      outDiv.innerHTML = travelMin + 'm&#x25C0;';
+      if (violates) {
+        var viol2 = DEMO.violations[DEMO.violations.length - 1];
+        outDiv.onclick = function(){ sp2ShowTTViolation(viol2); };
+      }
+      todayCol.appendChild(outDiv);
+    }
+  });
+}
+
+function sp2ShowTTViolation(v) {
+  var panel = document.getElementById('tt-viol-panel');
+  if (!panel) return;
+
+  var desc = 'Travel time rule has been violated. The travel time currently is ' + v.travelMin + ' min exceeds the permitted maximum of ' + v.maxMin + ' min. This violation occurs on ' + v.date + ' within the shift segment ' + v.segStart + ' – ' + v.segEnd + '. Employee ' + v.employee + ', assigned as ' + v.job + ', is contributing to this violation. Please adjust the schedule to restore compliance.';
+
+  // Build a location label for the Name cell matching the Ratio Compliance style
+  var locLabel = '...Pharmacy – Travel Time';
+
+  // Deduplicate: check if a row for this violation id already exists
+  var tbody = document.getElementById('ttvp-tbody');
+  var existing = tbody.querySelector('[data-viol-id="' + v.id + '"]');
+  if (!existing) {
+    var tr = document.createElement('tr');
+    tr.setAttribute('data-viol-id', v.id || ('viol-' + Date.now()));
+    tr.className = 'ttvp-selected';
+    tr.onclick = function() {
+      document.querySelectorAll('#ttvp-tbody tr').forEach(function(r){ r.classList.remove('ttvp-selected'); });
+      tr.classList.add('ttvp-selected');
+    };
+    tr.innerHTML =
+      '<td style="white-space:nowrap;">' + v.date + '</td>' +
+      '<td><span class="ttvp-name-link">' + locLabel + '</span></td>' +
+      '<td>Employee</td>' +
+      '<td style="white-space:nowrap;">Travel Time</td>' +
+      '<td>' + desc + '</td>';
+    tbody.appendChild(tr);
+  }
+
+  // Update the count badge
+  var count = tbody.querySelectorAll('tr').length;
+  var totalEl = document.getElementById('ttvp-total');
+  var cntEl = document.getElementById('ttvp-cnt-nosave');
+  if (totalEl) totalEl.textContent = 'Total [' + count + ']';
+  if (cntEl) cntEl.textContent = '[' + count + ']';
+
+  panel.style.display = 'flex';
+}
+
+function ttViolPanelToggleSize() {
+  var wrap = document.getElementById('tt-viol-panel');
+  if (!wrap) return;
+  wrap.style.maxHeight = (wrap.style.maxHeight === '80vh') ? '320px' : '80vh';
+}
+
 /* ── Multi-Edit curtain ── */
 function ttMultiEditOpen() {
   document.getElementById('tt-multiedit-bg').classList.add('sp2-active');
@@ -2491,6 +3075,78 @@ function ttMultiEditApply() {
   ttMultiEditClose();
 }
 
+/* ════ PEOPLE INFORMATION — Matrix unit & eligibility ══════════ */
+var PI_MATRIX_CANONICAL = {
+  'Home Store (#1201 Memorial)': { time: [20,20,20,20,20,15,15], dist: 10 },
+  '#1202 Westfield': { time: [28,25,30,27,28,32,30], dist: 14 },
+  '#1601 Galleria': { time: [22,24,20,23,22,25,24], dist: 18 },
+  '#1910 Pasadena': { time: [35,38,33,36,35,40,38], dist: 29 },
+  '#1405 Katy Freeway': { time: [38,40,36,39,38,42,40], dist: 32 },
+  '#2102 Friendswood': { time: [44,46,42,45,44,48,46], dist: 37 },
+  '#1955 Cypress': { time: [46,48,44,47,46,50,48], dist: 38 },
+  '#1703 Pearland': { time: [50,52,48,51,50,54,52], dist: 42 },
+  '#2015 Baytown': { time: [58,60,56,59,58,62,60], dist: 48 }
+};
+
+function piToggleUnitOptions(mode) {
+  var sel = document.getElementById('pi-unit-sel');
+  if (!sel) return;
+  sel.innerHTML = '';
+  if (mode === 'time') {
+    sel.innerHTML = '<option value="min">Min</option><option value="hrs">Hrs</option>';
+  } else {
+    sel.innerHTML = '<option value="km">Km</option><option value="miles">Miles</option>';
+  }
+  piUnitChange();
+}
+
+function piUnitChange() {
+  var tabTime = document.getElementById('tab-time');
+  var mode = (tabTime && tabTime.classList.contains('active')) ? 'time' : 'dist';
+  var sel = document.getElementById('pi-unit-sel');
+  var unit = sel ? sel.value : 'min';
+
+  if (mode === 'time') {
+    // Update the time table cells
+    document.querySelectorAll('.tt-time-view td[data-store][data-day]').forEach(function(td) {
+      var store = td.getAttribute('data-store');
+      var day = parseInt(td.getAttribute('data-day'));
+      var data = PI_MATRIX_CANONICAL[store];
+      if (!data) return;
+      var val = data.time[day];
+      td.textContent = unit === 'hrs' ? (val/60).toFixed(1) : val;
+    });
+  } else {
+    // Update the distance table cells (constant per store across all days)
+    document.querySelectorAll('.tt-dist-view td[data-store][data-mode="dist"]').forEach(function(td) {
+      var store = td.getAttribute('data-store');
+      var data = PI_MATRIX_CANONICAL[store];
+      if (!data) return;
+      var val = data.dist;
+      td.textContent = unit === 'miles' ? (val * 0.621371).toFixed(1) : val;
+    });
+  }
+}
+
+function piEligDateCheck() {
+  var start = document.getElementById('pi-elig-start') ? document.getElementById('pi-elig-start').value : '';
+  var end = document.getElementById('pi-elig-end') ? document.getElementById('pi-elig-end').value : '';
+  var msg = document.getElementById('pi-elig-msg');
+  var matrix = document.getElementById('pi-matrix-section');
+  var empty = document.getElementById('pi-matrix-empty');
+  if (start && end) {
+    if (end < start) { showToast('End Date cannot be before Start Date.'); return; }
+    msg.innerHTML = 'Employee marked eligible for Travel Time. The computation is in progress.';
+    msg.style.color = '#2e7d32';
+    matrix.style.display = '';
+    empty.style.display = 'none';
+    document.querySelectorAll('#pi-matrix-section .matrix-table td[data-store]').forEach(function(td){
+      td.textContent = '—';
+    });
+    DEMO.employees['patel-james'] = { eligible: true, startDate: start, endDate: end };
+  }
+}
+
 function piEligToggle() {
   var on = document.getElementById('pi-elig-toggle').checked;
   var lbl = document.getElementById('pi-elig-lbl');
@@ -2498,20 +3154,24 @@ function piEligToggle() {
   var note = document.getElementById('pi-elig-note');
   var matrix = document.getElementById('pi-matrix-section');
   var empty = document.getElementById('pi-matrix-empty');
+  var dateSection = document.getElementById('pi-date-section');
+
   lbl.textContent = on ? 'Eligible for Travel Time' : 'Not eligible for Travel Time';
   lbl.classList.toggle('on', on);
+
   if (on) {
-    msg.innerHTML = '&#x2705; This employee is eligible for Travel Time based on Admin Configuration.';
-    msg.style.color = '#2e7d32';
-    note.style.display = 'block';   // manual-eligible guidance
-    matrix.style.display = '';
+    if (dateSection) dateSection.style.display = 'block';
+    msg.innerHTML = '';
+    matrix.style.display = 'none';
     empty.style.display = 'none';
+    note.style.display = 'none';
   } else {
+    if (dateSection) dateSection.style.display = 'none';
     msg.innerHTML = '&#x1F6AB; This employee is not eligible for Travel Time based on Admin Configuration.';
     msg.style.color = '#c62828';
-    note.style.display = 'none';
     matrix.style.display = 'none';
     empty.style.display = 'block';
+    note.style.display = 'none';
   }
 }
 </script>
@@ -2551,7 +3211,7 @@ function piEligToggle() {
         <span style="font-size:18px;color:#bbb;cursor:pointer">&#8942;</span>
       </div>
       <div class="sp2-field-lbl">Employee Name</div>
-      <select class="sp2-shift-select">
+      <select class="sp2-shift-select" onchange="sp2AddShiftEmpChange()">
         <option>Mitchell, Sarah</option><option>Patel, James</option><option>Santos, Maria</option><option>Chen, David</option><option>Park, Lisa</option>
       </select>
       <div class="sp2-field-lbl">Assignment</div>
@@ -2569,7 +3229,7 @@ function piEligToggle() {
         <span class="sp2-add-seg-btn">&#8853; Add Segment</span>
         <div class="sp2-assign-checks">
           <label class="sp2-assign-chk"><input type="checkbox" id="chk-breaks"> Assign Breaks</label>
-          <label class="sp2-assign-chk"><input type="checkbox" id="chk-travel" onchange="ttAddShiftToggle()"> Assign Travel Time</label>
+          <label class="sp2-assign-chk" id="lbl-travel"><input type="checkbox" id="chk-travel" onchange="ttAddShiftToggle()"> Assign Travel Time</label>
         </div>
       </div>
       <div style="font-size:10.5px;color:#999;margin:-6px 0 6px;">Enabled when at least one selected employee is Travel Time eligible. Segment uses the configured Travel Time Job label.</div>
@@ -2610,7 +3270,7 @@ function piEligToggle() {
     </div>
     <div class="sp2-curtain-footer">
       <button class="sp2-c-cancel" onclick="sp2CloseCurtain()">Cancel</button>
-      <button class="sp2-c-apply" onclick="showToast('Shift added successfully.'); sp2CloseCurtain()">Apply</button>
+      <button class="sp2-c-apply" onclick="sp2ApplyAddShift()">Apply</button>
     </div>
   </div>
 
@@ -2687,5 +3347,80 @@ function piEligToggle() {
   </div>
 
 </div><!-- /sp2-curtain -->
+
+<!-- ════ TRAVEL TIME VIOLATION PANEL ══════════════════════════ -->
+<style>
+.ttvp-wrap { position:fixed; bottom:0; left:0; right:0; background:#fff; border-top:1px solid #ddd; z-index:900; box-shadow:0 -3px 10px rgba(0,0,0,0.12); display:flex; flex-direction:column; max-height:320px; }
+.ttvp-toolbar { display:flex; align-items:center; gap:6px; padding:6px 14px; border-bottom:1px solid #e8e8e8; flex-shrink:0; flex-wrap:wrap; }
+.ttvp-total { font-size:12.5px; font-weight:600; color:#222; margin-right:6px; }
+.ttvp-filter { display:flex; align-items:center; gap:4px; font-size:12px; color:#333; padding:2px 8px; border:1px solid #ccc; border-radius:3px; background:#fafafa; }
+.ttvp-filter input[type=checkbox] { margin:0; accent-color:#0c4a3e; }
+.ttvp-filter .dot-nosave { width:10px; height:10px; border-radius:50%; background:#c62828; display:inline-block; }
+.ttvp-filter .dot-warn { font-size:13px; color:#f57c00; }
+.ttvp-filter .dot-info { font-size:13px; color:#1565c0; font-style:italic; font-weight:700; }
+.ttvp-emp-filter { display:flex; align-items:center; gap:6px; font-size:12px; color:#333; margin-left:6px; }
+.ttvp-emp-sel { font-size:12px; padding:2px 6px; border:1px solid #bbb; border-radius:14px; cursor:pointer; display:flex; align-items:center; gap:4px; background:#fff; }
+.ttvp-reload { margin-left:6px; background:#0c4a3e; color:#fff; border:none; border-radius:20px; padding:4px 14px; font-size:12px; cursor:pointer; display:flex; align-items:center; gap:5px; }
+.ttvp-toolbar-right { margin-left:auto; display:flex; align-items:center; gap:8px; }
+.ttvp-icon-btn { color:#888; font-size:16px; cursor:pointer; background:none; border:none; padding:0 2px; }
+.ttvp-table-wrap { flex:1; overflow-y:auto; }
+.ttvp-table { width:100%; border-collapse:collapse; font-size:12px; }
+.ttvp-table th { position:sticky; top:0; background:#fff; text-align:left; padding:7px 12px; font-weight:600; font-size:11.5px; color:#222; border-bottom:2px solid #e0e0e0; white-space:nowrap; cursor:pointer; user-select:none; }
+.ttvp-table th .sort-ic { color:#aaa; font-size:10px; margin-left:3px; }
+.ttvp-table td { padding:8px 12px; border-bottom:1px solid #f0f0f0; color:#333; vertical-align:top; line-height:1.45; }
+.ttvp-table tr:hover td { background:#f9fafb; }
+.ttvp-table tr.ttvp-selected td { background:#e8f5e9; }
+.ttvp-name-link { color:#1565c0; cursor:pointer; font-size:12px; }
+.ttvp-name-link:hover { text-decoration:underline; }
+.ttvp-tabs { display:flex; border-top:1px solid #e0e0e0; flex-shrink:0; }
+.ttvp-tab { padding:8px 20px; font-size:12.5px; color:#666; cursor:pointer; border-top:2px solid transparent; margin-top:-1px; }
+.ttvp-tab.active { color:#222; font-weight:700; border-top-color:#222; }
+.ttvp-tab:hover:not(.active) { color:#333; background:#f5f5f5; }
+</style>
+
+<div id="tt-viol-panel" style="display:none;" class="ttvp-wrap">
+  <!-- Toolbar -->
+  <div class="ttvp-toolbar">
+    <span class="ttvp-total" id="ttvp-total">Total [1]</span>
+    <label class="ttvp-filter"><input type="checkbox" checked> <span class="dot-nosave"></span> No save <span id="ttvp-cnt-nosave" style="font-weight:700;">[1]</span></label>
+    <label class="ttvp-filter"><input type="checkbox" checked> <span class="dot-warn">&#9651;</span> Warnings <span id="ttvp-cnt-warn">[0]</span></label>
+    <label class="ttvp-filter"><input type="checkbox" checked> <span class="dot-info">i</span> Informational <span id="ttvp-cnt-info">[0]</span></label>
+    <span class="ttvp-emp-filter">Employee</span>
+    <span class="ttvp-emp-sel">All employees &#9660;</span>
+    <button class="ttvp-reload" onclick="showToast('Schedule reloaded.')">&#8635; Reload</button>
+    <div class="ttvp-toolbar-right">
+      <button class="ttvp-icon-btn" title="Grid view">&#8942;&#8942;</button>
+      <button class="ttvp-icon-btn" title="Expand" onclick="ttViolPanelToggleSize()">&#x26F6;</button>
+      <button class="ttvp-icon-btn" title="Close" onclick="document.getElementById('tt-viol-panel').style.display='none'">&#x2715;</button>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="ttvp-table-wrap">
+    <table class="ttvp-table">
+      <thead>
+        <tr>
+          <th>Date <span class="sort-ic">&#x21D5;</span></th>
+          <th>Name <span class="sort-ic">&#x2193;</span></th>
+          <th>Employee/Org. <span class="sort-ic">&#x2193;</span></th>
+          <th>Rule type <span class="sort-ic">&#x2193;</span></th>
+          <th>Description <span class="sort-ic">&#x2193;</span></th>
+        </tr>
+      </thead>
+      <tbody id="ttvp-tbody">
+        <!-- rows injected by sp2ShowTTViolation -->
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Bottom tabs -->
+  <div class="ttvp-tabs">
+    <span class="ttvp-tab" onclick="showToast('Metrics')">Metrics</span>
+    <span class="ttvp-tab" onclick="showToast('Comments')">Comments</span>
+    <span class="ttvp-tab active">Rule violation</span>
+    <span class="ttvp-tab" onclick="showToast('Audit')">Audit</span>
+  </div>
+</div>
+
 </body>
 </html>
